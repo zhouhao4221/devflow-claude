@@ -125,7 +125,7 @@ completed/    # 已完成需求
 
 **未勾项放行标注**：`- [ ] xxx（待观察：原因）` / `- [ ] xxx（未实测：原因）` 视为已说明，`/rd:done` 放行并在输出中列出；裸 `- [ ]` 要求用户确认。
 
-**一致性守卫**：`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-requirements.py --check`（随插件分发，在项目根执行；readonly 仓库自动跳过）校验 `completed/` 内状态为「已完成」、`active/` 内不为「已完成」、状态与生命周期已勾格一致、编号唯一；CI 与 `/rd:release` 发布前置执行。
+**一致性守卫**：`python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check-requirements.py --check`（随插件分发，在项目根执行；readonly 仓库跳过需求目录部分）校验 `completed/` 内状态为「已完成」、`active/` 内不为「已完成」、状态与生命周期已勾格一致、编号唯一，另校验 `docs/impossible/` 条目的编号唯一与格式；CI 与 `/rd:release` 发布前置执行。
 
 ## 需求编号生成
 
