@@ -131,6 +131,8 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash(git:*, gh:*, tea:*, curl:*), 
 4. 分支名末尾追加 `-i<N>`（参见 [_issue.md 的 Issue 与分支关联](../shared/_issue.md#issue-与分支提交的关联)）
 5. 示例：`fix/optimize-order-query-i42`、`feat/add-search-feature-i12`
 
+改代码前记一次 `git status --porcelain` 是否为空（失败时记入 IMPOSSIBLE 要据此标注起点是否干净）。
+
 按确认的方案修改代码。改动能切成互不依赖的单元时（同一文件只属于一个单元、契约已在方案里定死、有构建/测试命令可验收），**并行委派 `impl-worker` subagent** 逐单元实施，主会话不亲自编辑这些文件；准入四条与并行互斥规则见 [`_delegate.md`](../shared/_delegate.md) 的「委派实施」。不满足准入（新建抽象、跨层契约变更、方案仍在演化）或单元切不开时，主会话自己改。
 
 各 subagent 返回后主会话必须：复核 `git diff` 实际内容（不是复核 subagent 的自述，改动大时先派 `diff-digest` 压一遍）、逐条决策 `越界需求` / `存疑` 项、合并跨单元一致性问题。
