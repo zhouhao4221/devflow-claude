@@ -20,7 +20,8 @@ fi
 REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null || echo ".")
 REQ_DIR="docs/requirements"
 if command -v python3 >/dev/null 2>&1; then
-    CONFIGURED=$(python3 - "$REPO_ROOT" <<'PY' 2>/dev/null || true
+    # -I：cwd 是下游仓库，不隔离时仓库根的 json.py 等会被当成标准库 import 并执行
+    CONFIGURED=$(python3 -I - "$REPO_ROOT" <<'PY' 2>/dev/null || true
 import json, os, sys
 
 cfg = {}

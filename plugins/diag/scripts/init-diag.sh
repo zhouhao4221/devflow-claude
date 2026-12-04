@@ -26,7 +26,7 @@ done
 # YAML 解析器二选一
 if command -v yq >/dev/null 2>&1; then
     echo "  ✅ yq"
-elif python3 -c "import yaml" 2>/dev/null; then
+elif python3 -I -c "import site; site.addsitedir(site.getusersitepackages()); import yaml" 2>/dev/null; then  # 与 services-config.sh 同口径
     echo "  ✅ python3 pyyaml"
 else
     echo "  ❌ yq 或 python3+pyyaml（必须，二选一）"

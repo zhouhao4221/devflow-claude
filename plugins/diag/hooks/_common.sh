@@ -3,7 +3,7 @@
 #
 # 由各 Hook 脚本 source，暴露：
 # - diag_read_command：从 Hook stdin JSON 中提取 tool_input.command
-# - diag_parse_ssh：解析 ssh 命令 → JSON {is_ssh, host, remote}
+# - diag_parse_ssh：解析 ssh 命令 → JSON {is_ssh, host, remote}；解析器失败且命令含 ssh 时返回 ambiguous
 # - diag_is_ssh / diag_ssh_host / diag_ssh_remote：便捷取值
 # - diag_deny / diag_allow：输出 PreToolUse 决策
 # - diag_require_deps：缺 jq/python3 时对 ssh 命令失败即拦截（仅 PreToolUse 脚本调用）
@@ -47,9 +47,21 @@ diag_read_command() {
 }
 
 # 解析 ssh 命令，返回 JSON
+# -I：防 PYTHONPATH 含空项 / 相对项时 cwd（下游仓库）的 json.py 等遮蔽标准库（issue #115）。
+# 解析器失败即拦截：parse-ssh.py 退出非 0 或输出不是带 is_ssh 的 JSON 时，空输出会被
+# diag_is_ssh 当成「不是 ssh」而放行全部风控 Hook；此时命令含 ssh 就按 ambiguous 处理
+# （is_ssh=true、无 host，host-whitelist 拒绝），与 diag_require_deps 同口径。
 diag_parse_ssh() {
-    local cmd="$1"
-    printf '%s' "$cmd" | python3 "$DIAG_PLUGIN_ROOT/scripts/parse-ssh.py"
+    local cmd="$1" out
+    if out=$(printf '%s' "$cmd" | python3 -I "$DIAG_PLUGIN_ROOT/scripts/parse-ssh.py" 2>/dev/null) \
+        && printf '%s' "$out" | jq -e 'type == "object" and has("is_ssh")' >/dev/null 2>&1; then
+        printf '%s\n' "$out"
+        return 0
+    fi
+    case "$cmd" in
+        *ssh*) echo '{"is_ssh": true, "ambiguous": true, "error": "ssh 解析器异常（parse-ssh.py 失败或输出非法），按失败即拦截处理"}' ;;
+        *)     echo '{"is_ssh": false}' ;;
+    esac
 }
 
 diag_is_ssh() {

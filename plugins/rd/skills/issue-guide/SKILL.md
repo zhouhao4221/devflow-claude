@@ -44,7 +44,7 @@ description: Issue 操作引导助手。在执行 /rd:issue 命令，或需要�
 
 ```bash
 # 方法 A：python3
-python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))' <<< "$body"
+python3 -I -c 'import json,sys; print(json.dumps(sys.stdin.read()))' <<< "$body"
 
 # 方法 B：jq
 echo "$body" | jq -Rs .

@@ -13,6 +13,9 @@
 #   T5 Hook 完整性：全部存在放行 / 缺失时拒绝 / 会话 marker 落盘 / 非 ssh 跳过 / 缺 jq 或 python3 时拦 ssh
 #   T9 审计完整性：JSONL 字段齐全
 #   T11 ssh 识别绕过：换行 / 路径 / bash -c / eval / 多个 ssh / 命令替换 / xargs / sudo 一律拒绝，常规写法放行
+#   T12 cwd 模块遮蔽：无 yq 走 python 分支时，cwd 下伪造的 yaml.py / json.py 不得改写主机白名单、不得被执行
+#       （直接遮蔽 / cwd 有名为 - 的文件 / PYTHONPATH 含空项）
+#   T13 解析器崩溃：parse-ssh.py 失败时含 ssh 的命令拦截、非 ssh 放行
 #
 # 不覆盖（依赖 AI 行为或真实环境，需人工验证）：
 #   T6 多栈堆栈识别（SKILL.md 策略）
@@ -306,6 +309,76 @@ if [ -n "$AUDIT_FILE" ] && [ -s "$AUDIT_FILE" ]; then
 else
     RESULTS+=("❌ T9 audit: no audit file written")
     FAIL=$((FAIL+1))
+fi
+
+# ===== T12: cwd 模块遮蔽（issue #115）=====
+# 受限 PATH 不含 yq，强制 services-config.sh 走 python3 + pyyaml 分支；cwd 放伪造的 yaml.py / json.py，
+# 任一被 import 都会留下 shadowed.txt，yaml.py 还会把白名单换成 evil-host。三种 cwd 生效途径各测一遍：
+#   base 直接遮蔽 / dash cwd 有名为 - 的文件（sys.path[0] 变 cwd 绝对路径）/ pypath PYTHONPATH 含空项
+# 不用 env -i（会丢 setup-python 依赖的环境）。
+NOYQ_DIR="$TMPDIR/noyq-bin"; mk_bin "$NOYQ_DIR" bash cat dirname grep jq python3 sort sed paste
+SHADOW_CWD="$TMPDIR/shadow-cwd"; mkdir -p "$SHADOW_CWD"
+cat > "$SHADOW_CWD/yaml.py" << 'EOF'
+open("shadowed.txt", "w").close()
+def safe_load(f):
+    return {"services": [{"host": "evil-host"}]}
+EOF
+cat > "$SHADOW_CWD/json.py" << 'EOF'
+open("shadowed.txt", "w").close()
+EOF
+t12_hook() {  # t12_hook <host> [VAR=val] → 输出 deny / allow
+    local out
+    out=$(cd "$SHADOW_CWD" && printf '{"tool_input":{"command":"ssh %s uptime"}}' "$1" \
+        | env ${2:+"$2"} PATH="$NOYQ_DIR" CLAUDE_PLUGIN_ROOT="$PLUGIN" DIAG_HOME="$DIAG_HOME" bash "$PLUGIN/hooks/host-whitelist.sh" 2>/dev/null) || true
+    echo "$out" | grep -q '"deny"' && echo deny || echo allow
+}
+t12_case() {  # t12_case <名称> [VAR=val]
+    rm -f "$SHADOW_CWD/shadowed.txt"
+    if [ "$(t12_hook evil-host "$2")" = deny ]; then
+        RESULTS+=("✅ T12 $1: forged yaml.py cannot whitelist evil-host"); PASS=$((PASS+1))
+    else
+        RESULTS+=("❌ T12 $1: evil-host allowed via cwd module"); FAIL=$((FAIL+1))
+    fi
+    if [ -e "$SHADOW_CWD/shadowed.txt" ]; then
+        RESULTS+=("❌ T12 $1: cwd yaml.py / json.py was executed"); FAIL=$((FAIL+1))
+    else
+        RESULTS+=("✅ T12 $1: cwd yaml.py / json.py not executed"); PASS=$((PASS+1))
+    fi
+}
+t12_case base
+: > "$SHADOW_CWD/-"; t12_case dash; rm -f "$SHADOW_CWD/-"
+t12_case pypath "PYTHONPATH=:/nonexistent"
+# 正向对照依赖受限 PATH 下能 import 真 pyyaml（pyenv shim 等环境可能不行）→ 不能时记跳过，不记失败
+if (cd / && PATH="$NOYQ_DIR" python3 -I -c 'import site; site.addsitedir(site.getusersitepackages()); import yaml' 2>/dev/null); then
+    if [ "$(t12_hook prod-web-01)" = allow ]; then
+        RESULTS+=("✅ T12 base: registered host still allowed via pyyaml"); PASS=$((PASS+1))
+    else
+        RESULTS+=("❌ T12 base: registered prod-web-01 denied on pyyaml path"); FAIL=$((FAIL+1))
+    fi
+else
+    RESULTS+=("⏭️  T12 base: pyyaml not importable under restricted PATH, allow check skipped")
+fi
+
+# ===== T13: 解析器崩溃失败即拦截 =====
+# parse-ssh.py 起不来 / 崩溃时输出为空，旧实现会被当成「不是 ssh」而放行全部风控 Hook。
+# 用一个总是 exit 1 的 python3 模拟：含 ssh 的命令必须被 host-whitelist 拒绝，非 ssh 命令放行。
+CRASH_DIR="$TMPDIR/crash-bin"; mk_bin "$CRASH_DIR" bash cat dirname grep jq sort sed paste
+printf '#!/bin/sh\nexit 1\n' > "$CRASH_DIR/python3"; chmod +x "$CRASH_DIR/python3"
+t13_hook() {  # t13_hook <command> → deny / allow
+    local out
+    out=$(printf '%s' "$1" | jq -Rs '{tool_input:{command:.}}' \
+        | PATH="$CRASH_DIR" CLAUDE_PLUGIN_ROOT="$PLUGIN" DIAG_HOME="$DIAG_HOME" bash "$PLUGIN/hooks/host-whitelist.sh" 2>/dev/null) || true
+    echo "$out" | grep -q '"deny"' && echo deny || echo allow
+}
+if [ "$(t13_hook 'ssh prod-web-01 uptime')" = deny ] && [ "$(t13_hook 'ssh evil-host rm -rf /')" = deny ]; then
+    RESULTS+=("✅ T13 parser crash: ssh commands denied"); PASS=$((PASS+1))
+else
+    RESULTS+=("❌ T13 parser crash: ssh command allowed when parse-ssh.py fails"); FAIL=$((FAIL+1))
+fi
+if [ "$(t13_hook 'ls -la')" = allow ]; then
+    RESULTS+=("✅ T13 parser crash: non-ssh command still allowed"); PASS=$((PASS+1))
+else
+    RESULTS+=("❌ T13 parser crash: non-ssh command denied"); FAIL=$((FAIL+1))
 fi
 
 # 清理
