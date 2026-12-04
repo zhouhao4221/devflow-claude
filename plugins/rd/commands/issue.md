@@ -65,7 +65,7 @@ OWNER/REPO 从 `git remote get-url origin` 解析，支持 SSH 和 HTTPS 格式�
 
 ### 2.4 JSON 安全
 
-**禁止字符串拼接构造 JSON**，含引号、换行、反斜杠的文本必须用 `python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))'` 或 `jq -Rs` 转义后再传入请求体。
+**禁止字符串拼接构造 JSON**，含引号、换行、反斜杠的文本必须用 `python3 -I -c 'import json,sys; print(json.dumps(sys.stdin.read()))'` 或 `jq -Rs` 转义后再传入请求体。
 
 ### 2.5 错误处理
 

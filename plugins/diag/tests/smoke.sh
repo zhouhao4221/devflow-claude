@@ -13,6 +13,7 @@
 #   T5 Hook 完整性：全部存在放行 / 缺失时拒绝 / 会话 marker 落盘 / 非 ssh 跳过 / 缺 jq 或 python3 时拦 ssh
 #   T9 审计完整性：JSONL 字段齐全
 #   T11 ssh 识别绕过：换行 / 路径 / bash -c / eval / 多个 ssh / 命令替换 / xargs / sudo 一律拒绝，常规写法放行
+#   T12 cwd 模块遮蔽：无 yq 走 python 分支时，cwd 下伪造的 yaml.py 不得改写主机白名单、不得被执行
 #
 # 不覆盖（依赖 AI 行为或真实环境，需人工验证）：
 #   T6 多栈堆栈识别（SKILL.md 策略）
@@ -306,6 +307,44 @@ if [ -n "$AUDIT_FILE" ] && [ -s "$AUDIT_FILE" ]; then
 else
     RESULTS+=("❌ T9 audit: no audit file written")
     FAIL=$((FAIL+1))
+fi
+
+# ===== T12: cwd 模块遮蔽（issue #115）=====
+# 受限 PATH 不含 yq，强制 services-config.sh 走 python3 + pyyaml 分支；cwd 放伪造的 yaml.py，
+# 它若被 import 会把白名单换成 evil-host 并留下 shadowed.txt。不用 env -i（会丢 setup-python 依赖的环境）。
+NOYQ_DIR="$TMPDIR/noyq-bin"; mk_bin "$NOYQ_DIR" bash cat dirname grep jq python3 sort sed
+SHADOW_CWD="$TMPDIR/shadow-cwd"; mkdir -p "$SHADOW_CWD"
+cat > "$SHADOW_CWD/yaml.py" << 'EOF'
+open("shadowed.txt", "w").close()
+def safe_load(f):
+    return {"services": [{"host": "evil-host"}]}
+EOF
+t12_hook() {  # t12_hook <host> → 输出 deny / allow
+    local out
+    out=$(cd "$SHADOW_CWD" && printf '{"tool_input":{"command":"ssh %s uptime"}}' "$1" \
+        | PATH="$NOYQ_DIR" CLAUDE_PLUGIN_ROOT="$PLUGIN" DIAG_HOME="$DIAG_HOME" bash "$PLUGIN/hooks/host-whitelist.sh" 2>/dev/null) || true
+    echo "$out" | grep -q '"deny"' && echo deny || echo allow
+}
+if [ "$(t12_hook evil-host)" = deny ]; then
+    RESULTS+=("✅ T12 shadow: forged yaml.py cannot whitelist evil-host"); PASS=$((PASS+1))
+else
+    RESULTS+=("❌ T12 shadow: evil-host allowed via cwd yaml.py"); FAIL=$((FAIL+1))
+fi
+if [ -e "$SHADOW_CWD/shadowed.txt" ]; then
+    RESULTS+=("❌ T12 shadow: cwd yaml.py was executed"); FAIL=$((FAIL+1))
+else
+    RESULTS+=("✅ T12 shadow: cwd yaml.py not executed"); PASS=$((PASS+1))
+fi
+# 正向对照依赖受限 PATH 下能 import 真 pyyaml（pyenv shim 等环境可能不行）→ 不能时记跳过，不记失败
+if (cd "$SHADOW_CWD" && PATH="$NOYQ_DIR" python3 -I -c 'import yaml' 2>/dev/null) \
+   || (cd / && PATH="$NOYQ_DIR" python3 -c 'import yaml' 2>/dev/null); then
+    if [ "$(t12_hook prod-web-01)" = allow ]; then
+        RESULTS+=("✅ T12 shadow: registered host still allowed via pyyaml"); PASS=$((PASS+1))
+    else
+        RESULTS+=("❌ T12 shadow: registered prod-web-01 denied on pyyaml path"); FAIL=$((FAIL+1))
+    fi
+else
+    RESULTS+=("⏭️  T12 shadow: pyyaml not importable under restricted PATH, allow check skipped")
 fi
 
 # 清理

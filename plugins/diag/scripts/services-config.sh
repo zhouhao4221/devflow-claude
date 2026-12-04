@@ -17,7 +17,11 @@ _diag_yaml_to_json() {
         yq -o=json "$file"
     elif command -v python3 >/dev/null 2>&1; then
         python3 - "$file" <<'PYEOF'
-import sys, json
+import sys
+# 顺序不可调：python3 - 把 cwd（''）放在 sys.path[0]，下游仓库根的 yaml.py / json.py 会遮蔽真模块，
+# 可伪造主机白名单。必须先摘掉再 import 其它模块。不用 -I：它会屏蔽用户 site 里的 pyyaml；-P 需 3.11+
+sys.path[:] = [p for p in sys.path if p not in ('', '.')]
+import json
 try:
     import yaml
 except ImportError:

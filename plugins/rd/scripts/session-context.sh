@@ -27,6 +27,7 @@ if [ -z "$REPO_ROOT" ]; then
 fi
 
 cd "$REPO_ROOT"
+# 下面的 python3 一律带 -I：cwd 是下游仓库，不带 -I 时仓库根的 json.py / re.py 等会被当成标准库 import 并执行
 
 # 读不到配置时宁可不输出，也不谎报「尚未初始化」
 if ! command -v python3 >/dev/null 2>&1; then
@@ -41,7 +42,7 @@ HAS_BRANCH_STRATEGY=""
 SOURCE_ERROR=""
 LEGACY_CONFIG=""
 
-CONFIG_TSV=$(python3 - <<'PY' 2>/dev/null || true
+CONFIG_TSV=$(python3 -I - <<'PY' 2>/dev/null || true
 import json, os
 
 DEVFLOW_KEYS = ('requirementProject', 'requirementRole', 'requirementsDir',
@@ -190,7 +191,7 @@ fi
 # 下面的 heredoc 位于命令替换内，引号与括号须保持成对（macOS /bin/bash 3.2 的解析限制）
 IMPOSSIBLE_OPEN=0
 if [ -d "$REPO_ROOT/docs/impossible" ]; then
-    IMPOSSIBLE_OPEN=$(python3 - "$REPO_ROOT/docs/impossible" <<'PY' 2>/dev/null || echo 0
+    IMPOSSIBLE_OPEN=$(python3 -I - "$REPO_ROOT/docs/impossible" <<'PY' 2>/dev/null || echo 0
 import os, re, sys
 
 FM_LINE_RE = re.compile(r"^([A-Za-z_][\w-]*):(.*)$")
