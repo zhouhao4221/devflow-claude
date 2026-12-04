@@ -185,9 +185,48 @@ fi
 
 # ============ 4.5 IMPOSSIBLE 清单 open 条数 ============
 # 存当前代码仓库 docs/impossible/（不随 requirementsDir、不受仓库角色影响）
+# 判定口径与 check-requirements.py 的 parse_frontmatter 一致：只看 frontmatter 内第一个 status，
+# 正文里的 status 行与重复 key 不计。两处解析规则必须同步修改。
+# 下面的 heredoc 位于命令替换内，引号与括号须保持成对（macOS /bin/bash 3.2 的解析限制）
 IMPOSSIBLE_OPEN=0
 if [ -d "$REPO_ROOT/docs/impossible" ]; then
-    IMPOSSIBLE_OPEN=$(grep -l -m1 -E '^status:[[:space:]]*open[[:space:]]*(#.*)?$' "$REPO_ROOT"/docs/impossible/IMP-*.md 2>/dev/null | wc -l | tr -d ' ')
+    IMPOSSIBLE_OPEN=$(python3 - "$REPO_ROOT/docs/impossible" <<'PY' 2>/dev/null || echo 0
+import os, re, sys
+
+FM_LINE_RE = re.compile(r"^([A-Za-z_][\w-]*):(.*)$")
+
+
+def first_status(lines):
+    if not lines or lines[0].lstrip("\ufeff").strip() != "---":
+        return None
+    for end in range(1, len(lines)):
+        if lines[end].strip() == "---":
+            break
+    else:
+        return None
+    for line in lines[1:end]:
+        m = FM_LINE_RE.match(line)
+        if m and m.group(1) == "status":
+            return re.sub(r"(?:^|\s)#.*$", "", m.group(2)).strip()
+    return None
+
+
+imp_dir = sys.argv[1]
+count = 0
+for fn in os.listdir(imp_dir):
+    path = os.path.join(imp_dir, fn)
+    if not (fn.startswith("IMP-") and fn.endswith(".md") and os.path.isfile(path)):
+        continue
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            lines = f.read().splitlines()
+    except OSError:
+        continue
+    if first_status(lines) == "open":
+        count += 1
+print(count)
+PY
+)
 fi
 
 # ============ 5. 输出 system-reminder ============

@@ -156,7 +156,7 @@ def check_file(relpath, location, text):
 
 def parse_frontmatter(lines):
     """返回 (fields | None, body_lines)。顶格 key、去行内 # 注释、不去引号——
-    值的解析规则与 session-context.sh 一致；但只读 frontmatter，hook 是全文 grep。"""
+    解析规则与 session-context.sh 的 IMPOSSIBLE 计数（first_status）一致，两处须同步修改。"""
     if not lines or lines[0].lstrip("\ufeff").strip() != "---":
         return None, lines
     for end in range(1, len(lines)):
