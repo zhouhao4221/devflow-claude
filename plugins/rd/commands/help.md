@@ -48,7 +48,7 @@ allowed-tools: Read
  1. 安装与初始化（含架构描述、分支策略、Gitea Token 配置、reinit、升级迁移 v2→v3 / req→rd）
  2. 创建需求
  3. 评审流程
- 4. 开发阶段（含分支管理、PR 创建）
+ 4. 开发阶段（含分支管理、PR 创建、IMPOSSIBLE 清单）
  5. 测试阶段
  6. 完成归档
  7. 查看与管理
@@ -70,7 +70,7 @@ Sections:
  1. Installation & initialization (architecture, branch strategy, Gitea token, reinit, upgrade migration v2→v3 / req→rd)
  2. Creating requirements
  3. Review flow
- 4. Development (branch management, PR creation)
+ 4. Development (branch management, PR creation, IMPOSSIBLE list)
  5. Testing
  6. Archival
  7. Browsing & management
@@ -92,7 +92,7 @@ Enter a section number to view details, or read the full tutorial.
  1. 설치 & 초기화 (아키텍처, 브랜치 전략, Gitea Token, 재초기화, 업그레이드 마이그레이션 v2→v3 / req→rd)
  2. 요구사항 생성
  3. 리뷰 플로우
- 4. 개발 단계 (브랜치 관리, PR 생성)
+ 4. 개발 단계 (브랜치 관리, PR 생성, IMPOSSIBLE 목록)
  5. 테스트 단계
  6. 완료 및 아카이브
  7. 조회 & 관리

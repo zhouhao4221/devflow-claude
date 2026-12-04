@@ -73,6 +73,7 @@ Covers the full lifecycle from analysis, review, development, testing, to archiv
 - **Full lifecycle**: Draft → In Review → Approved → In Development → In Testing → Done
 - **Dual tracks**: formal requirements (REQ) and quick fixes (QUICK)
 - **Smart development**: `/rd:do` — describe your intent and AI picks the flow, creates a branch, and drafts the plan
+- **IMPOSSIBLE list**: when `/rd:do` or `/rd:fix` fails because the model wasn't capable enough, record it in `docs/impossible/`; after a model upgrade, `/rd:impossible replay` re-runs it from the original commit in an isolated worktree and checks the acceptance criteria
 - **Development guidance**: reads your project's layered architecture from CLAUDE.md and guides layer by layer (stack-agnostic)
 - **Live doc maintenance during dev**: AI flags deviations and prompts to update the requirement doc
 - **Branch management**: GitHub Flow / Git Flow / Trunk-Based
@@ -125,6 +126,7 @@ Then the daily workflow:
 | `/rd:new-quick [title]` | Create a quick fix (small bug / small feature) |
 | `/rd:do <description>` | Smart development (optimize/refactor/upgrade/tweak, no doc) |
 | `/rd:fix <description>` | Lightweight fix (bug fix, no doc) |
+| `/rd:impossible [list\|add\|replay\|close]` | IMPOSSIBLE list: record tasks that failed due to model capability, replay them from the original commit after a model upgrade |
 | `/rd:edit [REQ-XXX]` | Edit a requirement |
 | `/rd:show [REQ-XXX]` | Show requirement details (read-only) |
 | `/rd:status [REQ-XXX]` | Show requirement status |

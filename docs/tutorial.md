@@ -400,6 +400,20 @@ AI 自动：
 - `/rd:fix` — 专门修 bug，AI 会做根因分析
 - `/rd:do` — 优化/重构/升级等非 bug 场景，AI 分析意图后选择合适流程
 
+### 4.2.5 IMPOSSIBLE 清单（/rd:impossible）
+
+`/rd:do`、`/rd:fix` 因**模型能力不足**失败时（测试修 2 轮仍失败、方案思路被否决），命令会问一次是否记入 IMPOSSIBLE 清单。环境、依赖、需求不清、改主意这类失败不记；`--auto` 模式不问也不写。
+
+条目存当前代码仓库 `docs/impossible/IMP-XXX-<slug>.md`，记下任务原文、验收标准、失败表现和失败时的起点 commit。模型升级后：
+
+```
+/rd:impossible list                 # 标出当前模型还没试过的条目
+/rd:impossible replay IMP-003       # 在独立 worktree 里从原起点重跑并执行验收
+/rd:impossible close IMP-003 solved # 通过后关闭
+```
+
+回放不提交、不推送；通过后正式落地请在当前 HEAD 上重新走 `/rd:do` 或 `/rd:fix`。
+
 ### 4.3 继续开发
 
 中断后再次进入，会恢复进度：
@@ -801,6 +815,7 @@ AI：🧠 识别：/rd:fix Excel 导出中文乱码 --auto
 | 创建正式需求 | `/rd:new 标题 --type=后端` |
 | 创建小修复（有文档） | `/rd:new-quick 标题` |
 | 轻量修复（无文档） | `/rd:fix 问题描述` |
+| 回放能力不足而失败的任务 | `/rd:impossible replay IMP-XXX` |
 | 智能开发（优化/重构） | `/rd:do 描述` |
 | 编辑需求 | `/rd:edit` |
 | 提交评审 | `/rd:req-review` |

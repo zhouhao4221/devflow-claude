@@ -118,7 +118,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash(git:*, gh:*, tea:*, curl:*), 
 **等待用户确认**。用户可以：
 - 确认方案 → 进入步骤 3
 - 补充/调整 → AI 重新分析
-- 放弃 → 结束
+- 放弃 → 结束；若放弃理由是方案思路不成立（不是改主意或范围调整），先按 [`_impossible.md`](../shared/_impossible.md)「记入询问」问一次是否记入 IMPOSSIBLE 清单
 
 ### 3. 执行方案
 
@@ -137,7 +137,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash(git:*, gh:*, tea:*, curl:*), 
 
 ### 3.5 验证
 
-修改完成后按 [`_verify.md`](../shared/_verify.md) 执行：编译/lint → 相关测试回归（派 `test-runner`）→ 覆盖判断（无测试时按步骤 1 的类型分流：小功能/修复询问补 UT，其余记「无测试覆盖」并派生手动验证清单；清单中的 UI 可观察项先按 `_verify.md`「自主验收」派 `ui-verifier`，剩余才留给用户）。测试失败最多修 2 轮，不得改断言迎合；仍失败停下交给用户，不进入步骤 4。
+修改完成后按 [`_verify.md`](../shared/_verify.md) 执行：编译/lint → 相关测试回归（派 `test-runner`）→ 覆盖判断（无测试时按步骤 1 的类型分流：小功能/修复询问补 UT，其余记「无测试覆盖」并派生手动验证清单；清单中的 UI 可观察项先按 `_verify.md`「自主验收」派 `ui-verifier`，剩余才留给用户）。测试失败最多修 2 轮，不得改断言迎合；仍失败停下交给用户，按 `_impossible.md`（步骤 2 已链接）「记入询问」问一次是否记入 IMPOSSIBLE 清单，不进入步骤 4。
 
 ### 4. 完成提示
 

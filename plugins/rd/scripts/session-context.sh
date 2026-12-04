@@ -7,6 +7,7 @@
 #   2. 当前分支名推断出的需求编号
 #   3. 对应需求的状态、标题、模块
 #   4. 进行中的需求总数
+#   5. IMPOSSIBLE 清单 open 条数（docs/impossible/，有才输出）
 #
 # 配置事实源：`.devflow/settings.json` + `.devflow/settings.local.json`（local 覆盖同名字段）。
 # 只认 `.devflow/`，不回退 `.claude/`；检测到 `.claude/` 还留着 DevFlow 字段时打印迁移提示。
@@ -182,6 +183,13 @@ if [ -n "$REQ_ROOT" ] && [ -d "$REQ_ROOT/active" ]; then
     ACTIVE_COUNT=$(find "$REQ_ROOT/active" -maxdepth 1 -type f -name '*.md' 2>/dev/null | wc -l | tr -d ' ')
 fi
 
+# ============ 4.5 IMPOSSIBLE 清单 open 条数 ============
+# 存当前代码仓库 docs/impossible/（不随 requirementsDir、不受仓库角色影响）
+IMPOSSIBLE_OPEN=0
+if [ -d "$REPO_ROOT/docs/impossible" ]; then
+    IMPOSSIBLE_OPEN=$(grep -l -m1 -E '^status:[[:space:]]*open[[:space:]]*(#.*)?$' "$REPO_ROOT"/docs/impossible/IMP-*.md 2>/dev/null | wc -l | tr -d ' ')
+fi
+
 # ============ 5. 输出 system-reminder ============
 echo "# DevFlow 需求上下文"
 echo ""
@@ -205,6 +213,10 @@ fi
 
 if [ -z "$SOURCE_ERROR" ]; then
     echo "- 进行中需求：$ACTIVE_COUNT 条"
+fi
+
+if [ "${IMPOSSIBLE_OPEN:-0}" -gt 0 ] 2>/dev/null; then
+    echo "- IMPOSSIBLE：$IMPOSSIBLE_OPEN 条 open（\`/rd:impossible list\` 查看，换模型后可回放）"
 fi
 
 if [ -z "$HAS_BRANCH_STRATEGY" ]; then
