@@ -18,7 +18,7 @@
   6. 编号 IMP-XXX 唯一。
   7. frontmatter `id` 与文件名编号一致。
   8. `status` 为 open / solved / dropped。
-  9. `base` 为 40 位 SHA。
+  9. `base` 为完整 SHA（SHA-1 40 位 / SHA-256 64 位 hex）。
  10. 正文含「任务原文 / 验收标准 / 失败表现 / 回放记录」四节。
 
 用法：check-requirements.py [--check] [--root ROOT]
@@ -42,7 +42,7 @@ IMP_NUM_RE = re.compile(r"^IMP-(\d+)(?:-|\.md$)")
 IMP_ID_RE = re.compile(r"^IMP-(\d+)$")
 IMP_STATUSES = ("open", "solved", "dropped")
 IMP_SECTIONS = ("任务原文", "验收标准", "失败表现", "回放记录")
-SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
+SHA_RE = re.compile(r"^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$")
 FM_LINE_RE = re.compile(r"^([A-Za-z_][\w-]*):(.*)$")
 
 
@@ -155,8 +155,8 @@ def check_file(relpath, location, text):
 
 
 def parse_frontmatter(lines):
-    """返回 (fields | None, body_lines)。顶格 key、去行内 # 注释、不去引号，
-    与 session-context.sh 统计 open 条数的口径一致。"""
+    """返回 (fields | None, body_lines)。顶格 key、去行内 # 注释、不去引号——
+    值的解析规则与 session-context.sh 一致；但只读 frontmatter，hook 是全文 grep。"""
     if not lines or lines[0].lstrip("\ufeff").strip() != "---":
         return None, lines
     for end in range(1, len(lines)):
@@ -202,7 +202,7 @@ def check_imp_file(file_num, text):
         if not base:
             problems.append("frontmatter 缺少 base")
         elif not SHA_RE.match(base):
-            problems.append(f"base 应为 40 位 SHA，实际为「{base}」")
+            problems.append(f"base 应为完整 SHA（40 或 64 位 hex），实际为「{base}」")
 
     headings = {line.strip() for line in body}
     missing = [s for s in IMP_SECTIONS if f"## {s}" not in headings]
