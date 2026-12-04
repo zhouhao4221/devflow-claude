@@ -399,6 +399,20 @@ For larger scope, suggests switching to `/rd:new-quick` or `/rd:new`.
 - `/rd:fix` — dedicated to bug fixing; AI performs root-cause analysis
 - `/rd:do` — non-bug (optimize/refactor/upgrade); AI picks the right flow from intent
 
+### 4.2.5 IMPOSSIBLE list (`/rd:impossible`)
+
+When `/rd:do` or `/rd:fix` fails because **the model wasn't capable enough** (tests still failing after 2 fix rounds, or the plan's approach was rejected), the command asks once whether to record it in the IMPOSSIBLE list. Failures caused by environment, dependencies, unclear requirements or a change of mind are not recorded; `--auto` mode never asks or writes.
+
+Entries live in the current code repo at `docs/impossible/IMP-XXX-<slug>.md`, holding the original task text, acceptance criteria, how it failed and the starting commit. After a model upgrade:
+
+```
+/rd:impossible list                 # flags entries the current model hasn't tried
+/rd:impossible replay IMP-003       # re-run from the original commit in an isolated worktree, then check acceptance
+/rd:impossible close IMP-003 solved # close it once it passes
+```
+
+Replays never commit or push; to ship a passing result, redo it on the current HEAD with `/rd:do` or `/rd:fix`.
+
 ### 4.3 Continue development
 
 After an interruption, resume:
@@ -800,6 +814,7 @@ Natural-language triggers: `one-shot review`, `auto review`, `review and submit`
 | Create a formal requirement | `/rd:new <title> --type=backend` |
 | Quick fix (with doc) | `/rd:new-quick <title>` |
 | Lightweight fix (no doc) | `/rd:fix <description>` |
+| Replay a task that failed on model capability | `/rd:impossible replay IMP-XXX` |
 | Smart dev (optimize/refactor) | `/rd:do <description>` |
 | Edit | `/rd:edit` |
 | Submit for review | `/rd:req-review` |

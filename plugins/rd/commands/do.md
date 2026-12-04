@@ -118,7 +118,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash(git:*, gh:*, tea:*, curl:*), 
 **等待用户确认**。用户可以：
 - 确认方案 → 进入步骤 3
 - 补充/调整 → AI 重新分析
-- 放弃 → 结束
+- 放弃 → 结束；若放弃理由是方案思路不成立（不是改主意或范围调整），先按 [`_impossible.md`](../shared/_impossible.md)「记入询问」问一次是否记入 IMPOSSIBLE 清单
 
 ### 3. 执行方案
 
@@ -131,13 +131,15 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash(git:*, gh:*, tea:*, curl:*), 
 4. 分支名末尾追加 `-i<N>`（参见 [_issue.md 的 Issue 与分支关联](../shared/_issue.md#issue-与分支提交的关联)）
 5. 示例：`fix/optimize-order-query-i42`、`feat/add-search-feature-i12`
 
+改代码前记一次 `git status --porcelain` 是否为空（失败时记入 IMPOSSIBLE 要据此标注起点是否干净）。
+
 按确认的方案修改代码。改动能切成互不依赖的单元时（同一文件只属于一个单元、契约已在方案里定死、有构建/测试命令可验收），**并行委派 `impl-worker` subagent** 逐单元实施，主会话不亲自编辑这些文件；准入四条与并行互斥规则见 [`_delegate.md`](../shared/_delegate.md) 的「委派实施」。不满足准入（新建抽象、跨层契约变更、方案仍在演化）或单元切不开时，主会话自己改。
 
 各 subagent 返回后主会话必须：复核 `git diff` 实际内容（不是复核 subagent 的自述，改动大时先派 `diff-digest` 压一遍）、逐条决策 `越界需求` / `存疑` 项、合并跨单元一致性问题。
 
 ### 3.5 验证
 
-修改完成后按 [`_verify.md`](../shared/_verify.md) 执行：编译/lint → 相关测试回归（派 `test-runner`）→ 覆盖判断（无测试时按步骤 1 的类型分流：小功能/修复询问补 UT，其余记「无测试覆盖」并派生手动验证清单；清单中的 UI 可观察项先按 `_verify.md`「自主验收」派 `ui-verifier`，剩余才留给用户）。测试失败最多修 2 轮，不得改断言迎合；仍失败停下交给用户，不进入步骤 4。
+修改完成后按 [`_verify.md`](../shared/_verify.md) 执行：编译/lint → 相关测试回归（派 `test-runner`）→ 覆盖判断（无测试时按步骤 1 的类型分流：小功能/修复询问补 UT，其余记「无测试覆盖」并派生手动验证清单；清单中的 UI 可观察项先按 `_verify.md`「自主验收」派 `ui-verifier`，剩余才留给用户）。测试失败最多修 2 轮，不得改断言迎合；仍失败停下交给用户，按 `_impossible.md`（步骤 2 已链接）「记入询问」问一次是否记入 IMPOSSIBLE 清单，不进入步骤 4。
 
 ### 4. 完成提示
 

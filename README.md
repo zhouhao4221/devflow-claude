@@ -73,6 +73,7 @@ Fable 不可用（额度用完、未开通、云厂商未上架）时由当前�
 - **完整生命周期**：草稿 → 待评审 → 评审通过 → 开发中 → 测试中 → 已完成
 - **双轨需求**：正式需求（REQ）和快速修复（QUICK）两套流程
 - **智能开发**：`/rd:do` 描述意图即可开发，AI 自动分析、选流程、建分支、生成方案
+- **IMPOSSIBLE 清单**：`/rd:do`、`/rd:fix` 因模型能力不足失败时可留档到 `docs/impossible/`，模型升级后 `/rd:impossible replay` 在隔离 worktree 里从原起点重跑验收
 - **开发引导**：读取项目 CLAUDE.md 的分层架构，按配置顺序逐层引导（支持任意技术栈）
 - **开发中文档维护**：AI 发现偏差时主动提示更新需求文档
 - **分支管理**：GitHub Flow / Git Flow / Trunk-Based 三种策略
@@ -125,6 +126,7 @@ Fable 不可用（额度用完、未开通、云厂商未上架）时由当前�
 | `/rd:new-quick [标题]` | 创建快速修复（小 bug / 小功能） |
 | `/rd:do <描述>` | 智能开发（优化/重构/升级/小调整，无文档） |
 | `/rd:fix <描述>` | 轻量修复（bug 修复，无文档） |
+| `/rd:impossible [list\|add\|replay\|close]` | IMPOSSIBLE 清单：记录模型能力不足而失败的任务，换模型后从原起点回放 |
 | `/rd:edit [REQ-XXX]` | 编辑需求文档 |
 | `/rd:show [REQ-XXX]` | 查看需求详情（只读） |
 | `/rd:status [REQ-XXX]` | 查看需求状态 |

@@ -41,7 +41,7 @@
 
 **无同步**：需求只有一份，写入即生效，无 PostToolUse 同步 Hook、无 cp。
 
-**仓库角色**（`requirementRole`）：`primary` 读写本仓 `requirementsDir`；`readonly` 无本地需求目录、经 `requirementSource.path` 直读主仓、`/rd:dev` 跳过所有文档写入。新增写操作命令必须考虑 readonly 跳过逻辑。不受角色限制的命令：`fix`/`do`/`issue`/`branch`。
+**仓库角色**（`requirementRole`）：`primary` 读写本仓 `requirementsDir`；`readonly` 无本地需求目录、经 `requirementSource.path` 直读主仓、`/rd:dev` 跳过所有文档写入。新增写操作命令必须考虑 readonly 跳过逻辑。不受角色限制的命令：`fix`/`do`/`issue`/`branch`/`impossible`（IMPOSSIBLE 清单存当前代码仓库 `docs/impossible/`，不在需求目录）。
 
 ### Hooks（`plugins/rd/hooks/hooks.json`）
 
