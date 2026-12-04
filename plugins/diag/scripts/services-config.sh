@@ -16,12 +16,14 @@ _diag_yaml_to_json() {
     if command -v yq >/dev/null 2>&1; then
         yq -o=json "$file"
     elif command -v python3 >/dev/null 2>&1; then
-        python3 - "$file" <<'PYEOF'
-import sys
-# 顺序不可调：python3 - 把 cwd（''）放在 sys.path[0]，下游仓库根的 yaml.py / json.py 会遮蔽真模块，
-# 可伪造主机白名单。必须先摘掉再 import 其它模块。不用 -I：它会屏蔽用户 site 里的 pyyaml；-P 需 3.11+
-sys.path[:] = [p for p in sys.path if p not in ('', '.')]
-import json
+        # -I：cwd 是下游仓库，不隔离时仓库根的 yaml.py / json.py 会遮蔽真模块并可伪造主机白名单。
+        # 不能改成在脚本里过滤 sys.path：cwd 有名为 - 的文件时 sys.path[0] 是 cwd 绝对路径，
+        # PYTHONPATH 含空项时 cwd 在启动阶段就已生效。init-diag.sh 的 pyyaml 检测与此同口径。
+        python3 -I - "$file" <<'PYEOF'
+import site, sys, json
+# -I 关掉了用户 site，pyyaml 常装在那里（pip3 install --user、macOS 系统 python），显式补回；
+# 只经 PYTHONPATH 提供的 pyyaml 不再可见，届时按缺少 pyyaml 拒绝（fail-closed）
+site.addsitedir(site.getusersitepackages())
 try:
     import yaml
 except ImportError:

@@ -23,7 +23,7 @@ REMOTE=$(diag_ssh_remote "$PARSED")
 [ -z "$REMOTE" ] && exit 0
 
 DIAG_SESSION=$(diag_read_session)
-RESULT=$(printf '%s' "$REMOTE" | DIAG_SESSION_ID="$DIAG_SESSION" python3 "$DIAG_PLUGIN_ROOT/scripts/check-remote.py")
+RESULT=$(printf '%s' "$REMOTE" | DIAG_SESSION_ID="$DIAG_SESSION" python3 -I "$DIAG_PLUGIN_ROOT/scripts/check-remote.py")  # -I：同 _common.sh 的 diag_parse_ssh
 WRITE_ALLOWED=$(echo "$RESULT" | jq -r '.write.allowed // false')
 
 if [ "$WRITE_ALLOWED" = "true" ]; then
