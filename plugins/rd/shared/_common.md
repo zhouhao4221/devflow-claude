@@ -14,6 +14,7 @@
 | [`_claude-md.md`](./_claude-md.md) | CLAUDE.md 架构检查（检查时机、规则、缺失提醒、片段模板） |
 | [`_delegate.md`](./_delegate.md) | 子任务委派规范（何时派 subagent、可用 agent、prompt 自包含/只回结论/并行/只读） |
 | [`_verify.md`](./_verify.md) | 执行后验证（方案验收行 / 编译→回归→覆盖判断 / 失败上限与红线 / 验证结果段） |
+| [`_testing.md`](./_testing.md) | 测试策略（写哪些测试 / 跑多大范围与 CI 分工 / 结果复用） |
 
 ## 旧链接兼容
 

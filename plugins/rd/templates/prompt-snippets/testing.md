@@ -21,6 +21,7 @@
 示例：
 - 运行命令：`npm test` / `go test ./...` / `pytest`
 - 测试文件位置与命名
+- CI 与门禁：PR 上自动跑哪些测试、是否阻塞合并；本地提交前必须执行的命令（据此决定全量回归交给 CI 还是本地补跑）
 - 依赖的环境变量 / 测试数据库 / 容器
 - E2E 运行命令（headless）：`npx playwright test`
 - 前端地址（baseURL）：`http://localhost:3000`

@@ -91,7 +91,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash(git:*, gh:*, tea:*, curl:*), 
 
 > 仅当**用户点名了具体文件**、或改动范围**确定**落在 ≤3 个文件内时才跳过委派直接 Read。「估计不大」不算确定——不确定就委派。跳过时说明一句理由。
 
-**方案交给 `planner`（Fable）**：prompt 内联任务类型 `do 方案`、第 1 步的意图与类型、refactoring.md 的约束（有则）、architecture.md 分层摘要、定位清单、下面的方案骨架；主会话复核后展示。**planner 失败**（Agent 返回 API 错误，如 Fable 额度用尽、未开通、云厂商未上架；或超轮仍无结论。被安全机制拦下不算，按 Claude Code 的提示缩小范围重试或告知用户，不接手）→ 不重试，主会话用当前模型按同一骨架自己出方案，首行注明 `⚠️ Fable 不可用，本方案由当前模型生成`。
+**方案交给 `planner`（Fable）**：prompt 内联任务类型 `do 方案`、第 1 步的意图与类型、refactoring.md 的约束（有则）、architecture.md 分层摘要、定位清单、[`_testing.md`](../shared/_testing.md)「写哪些测试」的取舍要点、下面的方案骨架；主会话复核后展示。**planner 失败**（Agent 返回 API 错误，如 Fable 额度用尽、未开通、云厂商未上架；或超轮仍无结论。被安全机制拦下不算，按 Claude Code 的提示缩小范围重试或告知用户，不接手）→ 不重试，主会话用当前模型按同一骨架自己出方案，首行注明 `⚠️ Fable 不可用，本方案由当前模型生成`。
 
 ```
 代码分析：
@@ -139,7 +139,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash(git:*, gh:*, tea:*, curl:*), 
 
 ### 3.5 验证
 
-修改完成后按 [`_verify.md`](../shared/_verify.md) 执行：编译/lint → 相关测试回归（派 `test-runner`）→ 覆盖判断（无测试时按步骤 1 的类型分流：小功能/修复询问补 UT，其余记「无测试覆盖」并派生手动验证清单；清单中的 UI 可观察项先按 `_verify.md`「自主验收」派 `ui-verifier`，剩余才留给用户）。测试失败最多修 2 轮，不得改断言迎合；仍失败停下交给用户，按 `_impossible.md`（步骤 2 已链接）「记入询问」问一次是否记入 IMPOSSIBLE 清单，不进入步骤 4。
+修改完成后按 [`_verify.md`](../shared/_verify.md) 执行：编译/lint → 受影响测试回归（范围与复用按 `_testing.md`，步骤 2 已链接；执行派 `test-runner`）→ 覆盖判断（只有优先保障的行为没守住才询问补测，未覆盖的派生手动验证清单；清单中的 UI 可观察项先按 `_verify.md`「自主验收」派 `ui-verifier`，剩余才留给用户）。测试失败最多修 2 轮，不得改断言迎合；仍失败停下交给用户，按 `_impossible.md`（步骤 2 已链接）「记入询问」问一次是否记入 IMPOSSIBLE 清单，不进入步骤 4。
 
 ### 4. 完成提示
 
@@ -152,8 +152,9 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash(git:*, gh:*, tea:*, curl:*), 
 验证结果：
 - 编译：✓ | ✗ | 未配置
 - lint：✓ | ✗ | 未配置
-- 测试：n/m 通过（<命令>） | 未配置
-- 无测试覆盖：<文件> | 无
+- 测试：n/m 通过（<命令>；范围：<模块 / 用例>[；复用]） | 未跑（<原因与由谁补>） | 未配置
+- 全量回归：待 CI（<检查名>） | 已本地执行（<原因>） | 不需要（<原因>）
+- 无测试覆盖：<文件>（<低风险不新增 | 待补：哪个行为>） | 无
 - 建议测试：<阶段>（依据 <文件>） | 无（仅改文档 / 配置）
 - 自主验收：<PASS 数>/<派发项数>（FAIL n，BLOCKED n） | 未配置（<原因>） | 无 UI 项
 - 手动验证：

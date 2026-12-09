@@ -22,7 +22,7 @@ allowed-tools: Read, Glob, Grep, Bash
 
 | 选项 | 说明 | 示例 |
 |-----|------|------|
-| `--all` | 全量回归（默认） | `/rd:test_regression --all` |
+| `--all` | 全量回归，不复用已有结果 | `/rd:test_regression --all` |
 | `--changed` | 仅测试变更相关 | `/rd:test_regression --changed` |
 | `--module=<name>` | 指定模块 | `/rd:test_regression --module=user` |
 | `--failed` | 仅运行上次失败的 | `/rd:test_regression --failed` |
@@ -101,12 +101,14 @@ E2E 测试：<测试配置中定义的E2E框架>
 
 ### 2. 确定测试范围
 
-根据选项确定要执行的测试：
+根据选项确定要执行的测试。未给范围选项（`--all` / `--changed` / `--module` / `--failed`）时按 [`_testing.md`](../shared/_testing.md)「跑多大范围」选择：影响面清楚且有可靠 CI → 同 `--changed`；影响面不清、没有可靠 CI 或没有改动可依据 → 同 `--all`。输出一行所选范围与依据。
 
 #### 全量模式 (--all)
 执行所有测试文件
 
 #### 变更模式 (--changed)
+范围为受影响模块 + 必要的关联测试，可复用的结果不重跑。
+
 ```
 检测变更文件...
 
@@ -217,8 +219,8 @@ E2E 测试 N      N      N      XX.X%
 总计                        XX.X%    <状态>    
 
 
-目标覆盖率：<测试配置中定义的覆盖率目标>
-建议补充测试：<覆盖率不足的模块>
+项目覆盖率门槛：<测试配置中定义的门槛 | 未设置（状态列省略）>
+值得补的缺口：<未守住的关键行为，按 _testing.md 判断 | 无>
 ```
 
 ---

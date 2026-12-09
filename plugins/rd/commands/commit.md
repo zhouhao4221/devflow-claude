@@ -132,7 +132,16 @@ allowed-tools: Read, Glob, Grep, Bash(git:*), Agent
   M  internal/sys/router.go
 ```
 
-### 3. Code Review 提醒
+### 3. 测试确认与 Code Review 提醒
+
+按 [`_testing.md`](../shared/_testing.md) 的提交时机确认受影响测试：已有结果可复用 → 直接引用；没有结果或范围不足 → 只补跑缺的部分（派 `test-runner`，命令取自 `docs/prompt/testing.md`，缺失回退 `architecture.md`、项目指令文件）；仅改文档等不影响行为的内容 → 不跑。输出一行：
+
+```
+测试：12/12 通过（复用 /rd:do 结果） | 8/8 通过（<命令>） | 不需要（仅文档） | 未跑（<原因与由谁补>）；全量：待 CI
+```
+
+- 测试失败 → 停下列出失败用例，不提交（`--auto` 串联同样停止）；用户知情后明确要求先提交的除外
+- 未配置测试命令或环境缺失 → 如实写「未跑」，不阻塞；本命令不启动服务。项目自身的强制门禁照常执行，不用 `--no-verify` 绕过
 
 提交前展示代码审查提醒（信息展示，不等待回复）：
 
