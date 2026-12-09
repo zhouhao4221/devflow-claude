@@ -165,7 +165,7 @@ PR 元数据按平台取（GitHub `gh pr view`，Gitea `/pulls/{N}`），diff �
   判定：需讨论 —— 与需求文档「五、接口需求」的分页约定冲突，建议先回复确认
 ```
 
-用户确认后按方案修改「可执行」项；「需讨论」项只列出，不改代码，可用 `/rd:issue comment` 或 PR 评论回复。修改后按 `_testing.md`（AI 审查第 2 步已链接）跑受影响的测试（派 `test-runner`），原有结果不受影响的不重跑；报告结果后提示 `/rd:commit`。
+用户确认后按方案修改「可执行」项；「需讨论」项只列出，不改代码，可用 `/rd:issue comment` 或 PR 评论回复。修改后按 [`_testing.md`](../shared/_testing.md) 跑受影响的测试（派 `test-runner`），原有结果不受影响的不重跑；报告结果后提示 `/rd:commit`。
 
 > `--auto` 不作用于本子命令：「是否应用修改」的确认保留，避免 AI 误改代码。
 
