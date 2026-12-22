@@ -1,7 +1,7 @@
 ---
 description: 生产报错定位 - SSH 拉日志 → AI 解析堆栈 → 本地代码关联 → 修复建议
 argument-hint: "<报错描述> [--service=<name>] [--lines=2000] [--pattern=<regex>]"
-allowed-tools: Bash(bash "${CLAUDE_PLUGIN_ROOT}/scripts/services-config.sh":*), Bash(ssh:*), Read, Grep, Glob, Agent
+allowed-tools: Bash(bash "${CLAUDE_PLUGIN_ROOT}/scripts/services-config.sh":*), Read, Grep, Glob, Agent
 ---
 
 # /diag:diagnose - 报错定位
@@ -74,7 +74,7 @@ ssh <host> "rm -f /tmp/claude-diag-<session>-*"
 
 ### 4. 执行 SSH 拉日志
 
-通过 Bash 工具执行构造好的命令。Hook 链会依次校验：
+通过 Bash 工具执行构造好的命令（`ssh` 不做免确认预授权，按用户的权限模式确认；Hook 通过不等于免确认）。Hook 链会依次校验：
 - `validate-hooks`（首次校验完整性）
 - `host-whitelist`（host 在白名单）
 - `command-whitelist`（每个 verb 在白名单）

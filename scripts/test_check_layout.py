@@ -11,6 +11,18 @@ layout = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(layout)
 
 
+class BroadBashRules(unittest.TestCase):
+    def test_write_capable_rules_reported(self):
+        for r in ("gh:*", "gh api:*", "gh pr:*", "gh pr merge:*", "gh auth status:*", "curl:*", "tea:*", "ssh:*",
+                  "rm:*", "find:*", "bash:*", "git:*", "git push:*", "claude plugin update:*"):
+            self.assertEqual(layout.broad_bash_rules("rd/pr", f"Read, Bash({r}), Agent"), [f"Bash({r})"])
+        self.assertEqual(layout.broad_bash_rules("rd/pr", "Read, Bash, Agent"), ["Bash"])
+
+    def test_readonly_and_frozen_pass(self):
+        self.assertEqual(layout.broad_bash_rules("rd/pr", "Bash(gh pr view:*), Bash(gh auth status)"), [])
+        self.assertEqual(layout.broad_bash_rules("rd/commit", "Bash(git:*)"), [])
+
+
 class MergedBashRules(unittest.TestCase):
     def test_merged_rule_reported(self):
         self.assertEqual(layout.merged_bash_rules("Read, Bash(git:*, gh:*), Agent"), ["Bash(git:*, gh:*)"])
@@ -25,7 +37,7 @@ class MergedBashRules(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             cdir = os.path.join(tmp, "plugins", "demo", "commands")
             os.makedirs(cdir)
-            for name, rule in (("bad", "Bash(git:*, gh:*)"), ("good", "Bash(git:*), Bash(gh:*)")):
+            for name, rule in (("bad", "Bash(git:*, gh:*)"), ("good", "Bash(gh pr view:*), Bash(gh auth status)")):
                 with open(os.path.join(cdir, name + ".md"), "w", encoding="utf-8") as f:
                     f.write(f"---\ndescription: d\nallowed-tools: {rule}\n---\nx\n")
             layout.ROOT = tmp

@@ -1,7 +1,7 @@
 ---
 description: 代码审查 - AI 审查 PR 并提交评论，或按人工审查评论修改代码
 argument-hint: "[comments] [PR-ID|REQ-XXX] [--level=low|medium|high] [--auto]"
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash(git:*), Bash(gh:*), Bash(tea:*), Bash(curl:*), Agent, Skill
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash(gh auth status), Bash(gh pr view:*), Bash(gh pr list:*), Bash(gh pr checks:*), Bash(gh pr diff:*), Agent, Skill
 ---
 
 # 代码审查

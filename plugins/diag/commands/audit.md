@@ -1,7 +1,7 @@
 ---
 description: 查询 Diag 审计日志 - 按主机/服务/时间过滤
 argument-hint: "[--host=<name>] [--service=<name>] [--from=YYYY-MM-DD] [--to=YYYY-MM-DD] [--limit=50]"
-allowed-tools: Bash(cat:*), Bash(ls:*), Bash(jq:*), Bash(find:*), Bash(sort:*), Bash(head:*), Bash(tail:*), Bash(wc:*), Read
+allowed-tools: Read
 ---
 
 # /diag:audit - 审计查询

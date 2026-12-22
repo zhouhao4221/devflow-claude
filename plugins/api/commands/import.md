@@ -1,7 +1,7 @@
 ---
 description: 导入 Swagger - 解析 OpenAPI 文档并展示接口概览
 argument-hint: "[--file=路径|--url=URL]"
-allowed-tools: Read, Write, Edit, Glob, Bash(python3:*), Bash(curl:*)
+allowed-tools: Read, Write, Edit, Glob
 ---
 
 # 导入 Swagger

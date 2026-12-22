@@ -1,7 +1,7 @@
 ---
 description: 更新插件 - 拉取并安装最新版本，重新加载后生效
 argument-hint: "[--check]"
-allowed-tools: Read, Bash(claude plugin list:*), Bash(claude plugin marketplace list:*), Bash(claude plugin marketplace update:*), Bash(claude plugin update:*), Bash(git:*), Bash(jq:*)
+allowed-tools: Read, Bash(claude plugin list:*), Bash(claude plugin marketplace list:*)
 ---
 
 # 更新 rd 插件
@@ -35,7 +35,7 @@ git -C "<SOURCE_PATH>" show "@{u}:plugins/rd/.claude-plugin/plugin.json" | jq -r
 git -C "<SOURCE_PATH>" log "HEAD..@{u}" --oneline --no-merges
 ```
 
-三条**逐条单独执行**，引号照抄：并成一行或给 `@{u}` 去掉引号会命中不了预授权。拿第二条的**远程版本**与第 1 步的**已安装版本**比较，不用市场仓库里的版本代替已安装版本（市场可能已拉取而插件未更新）。directory 源直接从源目录加载，按第三条有无待拉取提交判断。
+三条**逐条单独执行**，引号照抄：并成一行或给 `@{u}` 去掉引号，Claude Code 判定不了是否只读，会弹确认甚至拒绝。拿第二条的**远程版本**与第 1 步的**已安装版本**比较，不用市场仓库里的版本代替已安装版本（市场可能已拉取而插件未更新）。directory 源直接从源目录加载，按第三条有无待拉取提交判断。
 
 已是最新时（版本相同但仍有待拉取提交，注明「有未发版的提交，发版后才能更新到」）：
 ```

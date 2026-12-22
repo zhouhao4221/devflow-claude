@@ -1,7 +1,7 @@
 ---
 description: Issue 工作流 - 创建/编辑/关闭/列表/查看/评论 issue
 argument-hint: "<new|edit|close|reopen|list|show|comment> [参数...]"
-allowed-tools: Read, Glob, Grep, Bash(git:*), Bash(gh:*), Bash(tea:*), Bash(curl:*), Bash(python3:*), Bash(jq:*)
+allowed-tools: Read, Glob, Grep, Bash(gh auth status), Bash(gh issue view:*), Bash(gh issue list:*)
 ---
 
 # Issue 工作流
@@ -79,7 +79,7 @@ OWNER/REPO 从 `git remote get-url origin` 解析，支持 SSH 和 HTTPS 格式�
 
 ### 2.6 `--auto` 模式
 
-检测 `.claude/.req-auto` 且 mtime < 10 分钟时跳过交互确认。`new` 强制预览，不受影响。
+由 `/rd:fix --auto` 在同一流程中串联调用时跳过交互确认。`new` 强制预览，不受影响。
 
 ---
 

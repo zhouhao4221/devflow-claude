@@ -1,6 +1,6 @@
 ---
 description: 项目总进度 - 全局视角展示需求进度和里程碑
-allowed-tools: Read, Write, Glob, Grep, Bash(git log:*), Bash(git tag:*), Bash(mkdir:*)
+allowed-tools: Read, Write, Glob, Grep
 ---
 
 # 项目总进度

@@ -1,7 +1,7 @@
 ---
 description: 颁布版本 - 合并 SQL、生成回滚、打 tag、创建 Release
 argument-hint: "<version> [--bump=major|minor|patch] [--from=<tag>] [--to=<ref>] [--tag] [--no-draft] [--main=<branch>]"
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash(git:*), Bash(gh:*), Bash(tea:*), Bash(curl:*)
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash(gh auth status), Bash(gh release list:*)
 ---
 
 # 颁布版本
