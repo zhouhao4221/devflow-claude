@@ -1,7 +1,7 @@
 ---
 description: 月报 - 月度工作总结与统计分析
 argument-hint: "[--month=YYYY-MM]"
-allowed-tools: Read, Write, Glob, Grep, Bash(git log:*, git diff:*, git shortlog:*, mkdir:*)
+allowed-tools: Read, Write, Glob, Grep, Bash(git log:*), Bash(git diff:*), Bash(git shortlog:*), Bash(mkdir:*)
 ---
 
 # 生成月报

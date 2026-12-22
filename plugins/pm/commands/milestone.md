@@ -1,7 +1,7 @@
 ---
 description: 里程碑总结 - 版本发布总结报告
 argument-hint: "<版本号>"
-allowed-tools: Read, Write, Glob, Grep, Bash(git log:*, git tag:*, git diff:*, mkdir:*)
+allowed-tools: Read, Write, Glob, Grep, Bash(git log:*), Bash(git tag:*), Bash(git diff:*), Bash(mkdir:*)
 ---
 
 # 里程碑总结

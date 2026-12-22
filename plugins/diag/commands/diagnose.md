@@ -1,7 +1,7 @@
 ---
 description: 生产报错定位 - SSH 拉日志 → AI 解析堆栈 → 本地代码关联 → 修复建议
 argument-hint: "<报错描述> [--service=<name>] [--lines=2000] [--pattern=<regex>]"
-allowed-tools: Bash(bash:*, ssh:*), Read, Grep, Glob, Agent
+allowed-tools: Bash(bash "${CLAUDE_PLUGIN_ROOT}/scripts/services-config.sh":*), Bash(ssh:*), Read, Grep, Glob, Agent
 ---
 
 # /diag:diagnose - 报错定位
@@ -35,7 +35,7 @@ allowed-tools: Bash(bash:*, ssh:*), Read, Grep, Glob, Agent
 
 ### 1. 读取服务清单
 
-调用 `services-config.sh list` 获取服务列表。配置文件不存在 → 提示 `/diag:init`，终止。
+执行 `bash "${CLAUDE_PLUGIN_ROOT}/scripts/services-config.sh" list` 获取服务列表（路径带引号原样执行，才命中预授权）。配置文件不存在 → 提示 `/diag:init`，终止。
 
 ### 2. 选择目标服务
 

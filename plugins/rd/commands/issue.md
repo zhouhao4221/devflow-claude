@@ -1,7 +1,7 @@
 ---
 description: Issue 工作流 - 创建/编辑/关闭/列表/查看/评论 issue
 argument-hint: "<new|edit|close|reopen|list|show|comment> [参数...]"
-allowed-tools: Read, Glob, Grep, Bash(git:*, gh:*, tea:*, curl:*, python3:*, jq:*)
+allowed-tools: Read, Glob, Grep, Bash(git:*), Bash(gh:*), Bash(tea:*), Bash(curl:*), Bash(python3:*), Bash(jq:*)
 ---
 
 # Issue 工作流

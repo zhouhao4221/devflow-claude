@@ -1,7 +1,7 @@
 ---
 description: 初始化需求项目 - 创建本地存储和主仓需求目录
 argument-hint: "<project-name>"
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash(mkdir:*, ls:*, cp:*)
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash(mkdir:*), Bash(ls:*), Bash(cp:*)
 ---
 
 # 初始化需求项目

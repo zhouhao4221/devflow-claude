@@ -1,6 +1,6 @@
 ---
 description: 项目管理助手 - 项目概况仪表盘和子命令入口
-allowed-tools: Read, Glob, Grep, Bash(git log:*, git diff:*, git tag:*, git status:*)
+allowed-tools: Read, Glob, Grep, Bash(git log:*), Bash(git diff:*), Bash(git tag:*), Bash(git status:*)
 ---
 
 # 项目管理助手

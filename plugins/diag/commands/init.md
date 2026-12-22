@@ -1,7 +1,7 @@
 ---
 description: 初始化 Diag 插件 - 创建 ~/.claude-diag/ 配置目录 + 服务清单模板 + 依赖检查
 argument-hint: ""
-allowed-tools: Bash(bash:*, ls:*, cat:*, chmod:*, mkdir:*), Read, Edit
+allowed-tools: Bash(bash "${CLAUDE_PLUGIN_ROOT}/scripts/init-diag.sh":*), Bash(bash "${CLAUDE_PLUGIN_ROOT}/scripts/services-config.sh":*), Bash(ls:*), Bash(cat:*), Bash(chmod:*), Bash(mkdir:*), Read, Edit
 ---
 
 # /diag:init - 初始化 Diag 插件
@@ -21,7 +21,7 @@ allowed-tools: Bash(bash:*, ls:*, cat:*, chmod:*, mkdir:*), Read, Edit
 
 ### 1. 运行初始化脚本
 
-调用 `init-diag.sh`，该脚本会：
+执行 `bash "${CLAUDE_PLUGIN_ROOT}/scripts/init-diag.sh"`（路径带引号原样执行，才命中预授权），该脚本会：
 - 检查 `python3 / jq / ssh / yq(或 pyyaml)` 是否可用，缺失则终止
 - 创建 `~/.claude-diag/config/` 和 `~/.claude-diag/audit/`
 - 若 `services.yaml` 不存在，则从模板拷贝（已存在时不覆盖）

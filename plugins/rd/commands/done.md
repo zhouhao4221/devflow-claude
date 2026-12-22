@@ -1,7 +1,7 @@
 ---
 description: 完成需求 - 标记完成并归档
 argument-hint: "[REQ-XXX|QUICK-XXX]"
-allowed-tools: Read, Write, Edit, Glob, Bash(git:*, mv:*, gh:*, tea:*, curl:*)
+allowed-tools: Read, Write, Edit, Glob, Bash(git:*), Bash(mv:*), Bash(gh:*), Bash(tea:*), Bash(curl:*)
 ---
 
 # 完成需求

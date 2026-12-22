@@ -16,6 +16,8 @@ Claude Code 把 `commands/` 下的**每个** `.md` 和 `skills/` 下的**每个*
   - 派生 subagent（正文出现反引号包裹的本插件 agent 名）的命令 `allowed-tools` 必须列 `Agent`，
     走 Skill 工具调原生技能（正文出现「Skill 工具」）的必须列 `Skill`：用户开了
     `permissions.denyInsteadOfPrompting`（Claude Code 2.1.319+）时，未预授权的调用直接被拒、流程中断。
+  - `allowed-tools` 的 Bash 规则一条只写一个模式：`Bash(git:*, gh:*)` 会被当成一个整体模式，
+    哪条命令都匹配不上（Claude Code 2.1.355 实测被拒），要写成 `Bash(git:*), Bash(gh:*)`。
   - 过时引用：v3 配置迁到 `.devflow/`、全局缓存移除之后，命令正文里残留的
     `.claude/settings*`、`sync-cache`、`<plugin-path>` 等旧写法。这类残留已两次
     造成静默失效（v2.39.1 的 hook、v2.42 之后的 req 命令），由脚本兜底。
@@ -135,6 +137,11 @@ def check_skills(plugins):
     return mirrors, strays, malformed, helpers
 
 
+def merged_bash_rules(allowed):
+    """返回把多个模式合写进一个括号的 Bash 规则；这种规则不匹配任何命令，预授权整条失效。"""
+    return re.findall(r"\bBash\([^()]*,[^()]*\)", allowed)
+
+
 def _missing_preauth(p, fn, fm):
     """命令正文派 agent / 调 Skill 却没在 allowed-tools 预授权。"""
     cdir = os.path.join(ROOT, "plugins", p, "commands")
@@ -176,6 +183,8 @@ def check_commands(plugins):
                 bad.append(f"{p}/commands/{fn}: frontmatter 缺 description")
             else:
                 bad += _missing_preauth(p, fn, fm)
+                bad += [f"{p}/commands/{fn}: {r} 合写多个模式不生效，拆成每条一个 Bash(...)"
+                        for r in merged_bash_rules(fm.get("allowed-tools", ""))]
                 if fm.get("model", "").lower() not in ALLOWED_COMMAND_MODELS:
                     bad.append(
                         f"{p}/commands/{fn}: model={fm['model']} —— 命令跟随会话模型，不写 model；"
