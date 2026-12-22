@@ -16,6 +16,9 @@ Claude Code 把 `commands/` 下的**每个** `.md` 和 `skills/` 下的**每个*
   - 派生 subagent（正文出现反引号包裹的本插件 agent 名）的命令 `allowed-tools` 必须列 `Agent`，
     走 Skill 工具调原生技能（正文出现「Skill 工具」）的必须列 `Skill`：用户开了
     `permissions.denyInsteadOfPrompting`（Claude Code 2.1.319+）时，未预授权的调用直接被拒、流程中断。
+  - `allowed-tools` 的 Bash 规则一条只写一个模式：`Bash(git:*, gh:*)` 会被当成一个整体模式，
+    哪条命令都匹配不上（Claude Code 2.1.355 实测被拒），要写成 `Bash(git:*), Bash(gh:*)`。
+  - Bash 免确认只给只读命令：`gh:*`、`curl:*`、`ssh:*`、`rm:*` 等会让写操作跳过确认，一律拦截；历史宽规则按文件冻结。
   - 过时引用：v3 配置迁到 `.devflow/`、全局缓存移除之后，命令正文里残留的
     `.claude/settings*`、`sync-cache`、`<plugin-path>` 等旧写法。这类残留已两次
     造成静默失效（v2.39.1 的 hook、v2.42 之后的 req 命令），由脚本兜底。
@@ -135,6 +138,35 @@ def check_skills(plugins):
     return mirrors, strays, malformed, helpers
 
 
+def merged_bash_rules(allowed):
+    """返回把多个模式合写进一个括号的 Bash 规则；这种规则不匹配任何命令，预授权整条失效。"""
+    return re.findall(r"\bBash\([^()]*,[^()]*\)", allowed)
+
+
+# Bash 免确认只给只读命令；git log / ls / cat 等 Claude Code 自带只读放行（会拦 -delete、--output 之类），不必写。
+READONLY_BASH = re.compile(
+    r'gh auth status|gh (pr (view|list|checks|diff)|issue (view|list)|release (view|list)):\*'
+    r'|claude plugin (marketplace )?list:\*|ls:\*'
+    r'|bash "\$\{CLAUDE_PLUGIN_ROOT\}/scripts/services-config\.sh":\*')
+# 2.1.355 适配前就已生效的宽规则，按文件冻结：不扩散到别的命令，新增前先想清楚哪些写操作会因此免确认
+FROZEN_BASH = {
+    "": {"rd/impossible", "rd/test", "rd/test_new", "rd/test_regression"},
+    "git:*": {"pm/ask", "rd/branch", "rd/changelog", "rd/commit", "rd/dev", "rd/status"},
+    "git log:*": {"pm/plan"},
+    "git config:*": {"rd/req-review"},
+    "python3:*": {"api/api", "api/config", "api/gen", "api/map", "api/search"},
+    "mkdir:*": {"pm/export"},
+    "mv:*": {"rd/upgrade"},
+}
+
+
+def broad_bash_rules(name, allowed):
+    """返回 name（如 rd/pr）里既非只读、也不在冻结名单的 Bash 免确认规则。"""
+    return [f"Bash({r})" if r else "Bash"
+            for r in re.findall(r"\bBash\b(?:\(([^()]*)\))?", allowed)
+            if not READONLY_BASH.fullmatch(r) and name not in FROZEN_BASH.get(r, ())]
+
+
 def _missing_preauth(p, fn, fm):
     """命令正文派 agent / 调 Skill 却没在 allowed-tools 预授权。"""
     cdir = os.path.join(ROOT, "plugins", p, "commands")
@@ -176,6 +208,11 @@ def check_commands(plugins):
                 bad.append(f"{p}/commands/{fn}: frontmatter 缺 description")
             else:
                 bad += _missing_preauth(p, fn, fm)
+                bad += [f"{p}/commands/{fn}: {r} 合写多个模式不生效，拆成每条一个 Bash(...)"
+                        for r in merged_bash_rules(fm.get("allowed-tools", ""))]
+                bad += [f"{p}/commands/{fn}: {r} 会让写操作免确认，只预授权只读子命令（见 READONLY_BASH）"
+                        for r in broad_bash_rules(f"{p}/{fn[:-3]}", fm.get("allowed-tools", ""))
+                        if r not in merged_bash_rules(r)]
                 if fm.get("model", "").lower() not in ALLOWED_COMMAND_MODELS:
                     bad.append(
                         f"{p}/commands/{fn}: model={fm['model']} —— 命令跟随会话模型，不写 model；"

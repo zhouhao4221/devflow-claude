@@ -1,7 +1,7 @@
 ---
 description: 代码审查 - AI 审查 PR 并提交评论，或按人工审查评论修改代码
 argument-hint: "[comments] [PR-ID|REQ-XXX] [--level=low|medium|high] [--auto]"
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash(git:*, gh:*, tea:*, curl:*), Agent, Skill
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash(gh auth status), Bash(gh pr view:*), Bash(gh pr list:*), Bash(gh pr checks:*), Bash(gh pr diff:*), Agent, Skill
 ---
 
 # 代码审查
@@ -112,9 +112,9 @@ PR 元数据按平台取（GitHub `gh pr view`，Gitea `/pulls/{N}`），diff �
 
 总分 ≤ −1 → `low`；0 或 1 → `medium`；≥ 2 → `high`。不自动选 `max`；`ultra` 不能由命令触发且单独计费，只在报告末尾提示「可手动 `/code-review ultra <PR#>`」。
 
-**4.2 目标**：GitHub 传 PR 号；Gitea 与 `other` 传 ref 范围 `<mergeTarget>...<branch>`（第 1 步已 fetch 两端，ref 范围只依赖本地 git）。调用形式 `/code-review <level> <target>`。**不加 `--comment`**：GitHub 上会出现两套评论来源，Gitea 不支持；评论统一走第 6 步。
+**4.2 目标**：GitHub 且 gh 可用时传 PR 号；gh 不可用、Gitea 与 `other` 传 ref 范围 `<mergeTarget>...<branch>`（第 1 步已 fetch 两端，ref 范围只依赖本地 git；PR 号要靠 `gh pr diff`，取不到时原生审查可能直接停止）。传 PR 号却报告取不到 diff → 改用 ref 范围重试一次。调用形式 `/code-review <level> <target>`。**不加 `--comment`**：GitHub 上会出现两套评论来源，Gitea 不支持；评论统一走第 6 步。
 
-**4.3 结果映射**：Important → 阻塞；Nit → 建议；Pre-existing → 信息，并标注「非本 PR 引入」。原生结果已验证与去重，主会话不逐条复审，只核对与第 3 步「需求文档同步」是否重复；单纯要求增加测试的意见按 `_testing.md` 取舍，说不出缺哪个关键行为的不列。
+**4.3 结果映射**：标了 Nit → 建议；标了 Pre-existing → 信息，并标注「非本 PR 引入」；**其余一律 → 阻塞**，包括没有标签、标了安全或 `REVIEW.md` 的，以及旧版本的 Important（Claude Code 2.1.347 起取消 Important，无标签即重要）。较新的模型默认不输出 Nit 与 Pre-existing，这两级为空属正常，不加 `--include-nits` / `--include-pre-existing` 补齐。原生结果已验证与去重，主会话不逐条复审，只核对与第 3 步「需求文档同步」是否重复；单纯要求增加测试的意见按 `_testing.md` 取舍，说不出缺哪个关键行为的不列。
 
 **4.4 不可用时**：`/code-review` 不在可用技能列表（旧版本或被 `skillOverrides` 锁为仅用户可调用）→ 退回小 PR 的审查方式（`planner`，失败再内联），并在报告首行注明「原生审查不可用，已按小 PR 方式审查」。
 

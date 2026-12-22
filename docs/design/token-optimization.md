@@ -158,9 +158,9 @@ _claude-md.md      # CLAUDE.md 架构检查
 
 **何时用**：所有命令。
 
-**做法**：frontmatter 只声明真正需要的工具，只读命令不声明 Write/Edit。注意 `allowed-tools` 只是**免确认预授权**，不限制可用工具——未声明的工具照样能调用，只是会弹确认（用户开了 `permissions.denyInsteadOfPrompting`（2.1.319+）则直接被拒——所以真用到的工具反过来必须列全，`Agent` / `Skill` 由 `check-layout.py` 守），不能当安全边界用；命令 frontmatter 也没有禁用工具的字段，硬约束只能靠 Hook。
+**做法**：frontmatter 只声明真正需要的工具，只读命令不声明 Write/Edit。注意 `allowed-tools` 只是**免确认预授权**，不限制可用工具——未声明的工具照样能调用，只是会弹确认（用户开了 `permissions.denyInsteadOfPrompting`（2.1.319+）则直接被拒——所以除 Bash 写操作外，真用到的工具反过来必须列全，`Agent` / `Skill` 由 `check-layout.py` 守），不能当安全边界用；命令 frontmatter 也没有禁用工具的字段，硬约束只能靠 Hook。
 
-**收益**：越界调用（只读命令去写文件、跑无关 Bash）不会被静默放行，用户在确认框里能拦下；Bash 限定子集（`Bash(git:*, gh:*)`）让常规命令免确认、其余命令弹确认。
+**收益**：越界调用（只读命令去写文件、跑无关 Bash）不会被静默放行，用户在确认框里能拦下；Bash 只预授权只读子命令（如 `Bash(gh pr view:*)`），写操作弹确认；`git log`、`ls`、`jq` 等 Claude Code 自带只读放行，不用写。**一条规则只写一个模式**：合写成 `Bash(git:*, gh:*)` 在 2.1.355 实测不匹配任何命令。两条都由 `check-layout.py` 拦截。
 
 ### 4.5 把确定性逻辑下沉到 shell 脚本
 

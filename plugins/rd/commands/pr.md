@@ -1,7 +1,7 @@
 ---
 description: PR 操作 - 创建、查看状态、查看评论、合并（AI 审查用 /rd:review）
 argument-hint: "[status|comments|merge] [REQ-XXX|PR-ID] [--title=] [--base=]"
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash(git:*, gh:*, tea:*, curl:*), Agent
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash(gh auth status), Bash(gh pr view:*), Bash(gh pr list:*), Bash(gh pr checks:*), Bash(gh pr diff:*), Agent
 ---
 
 # Pull Request
@@ -171,7 +171,7 @@ PR 创建成功或复用已有 open PR 时输出；github 的 `gh` 不可用、�
 
 ### 8. 分支清理提示
 
-**auto 模式跳过**：若项目内存在 `.claude/.req-auto` 且 mtime 在 10 分钟内（由 `/rd:fix --auto` 等上游命令创建），直接跳过本步骤，不询问也不切分支——PR 刚创建还没合并，此时删本地分支不合理，合并后用 `/rd:pr merge` 自然处理。
+**auto 模式跳过**：由 `/rd:fix --auto` 在同一流程中串联调用时，直接跳过本步骤，不询问也不切分支——PR 刚创建还没合并，此时删本地分支不合理，合并后用 `/rd:pr merge` 自然处理。
 
 非 auto 模式下，`deleteBranchAfterMerge != false` 时询问：
 ```

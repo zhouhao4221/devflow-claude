@@ -1,7 +1,7 @@
 ---
 description: 查询 Diag 审计日志 - 按主机/服务/时间过滤
 argument-hint: "[--host=<name>] [--service=<name>] [--from=YYYY-MM-DD] [--to=YYYY-MM-DD] [--limit=50]"
-allowed-tools: Bash(cat:*, ls:*, jq:*, find:*, sort:*, head:*, tail:*, wc:*), Read
+allowed-tools: Read
 ---
 
 # /diag:audit - 审计查询
@@ -50,7 +50,13 @@ cat ~/.claude-diag/audit/command_audit-{dates}.jsonl | jq -c '
 ' | tail -n <limit>
 ```
 
-字段：`timestamp / session_id / diag_session_id / operator / host / service / command / exit_code / stdout_length / log_snippet_hash / tmp_write / hooks_passed`
+字段：`timestamp / session_id / diag_session_id / operator / host / service / command / status / exit_code / stdout_length / log_snippet_hash / tmp_write / hooks_passed`
+
+- `status`：`success` / `failed` / `interrupted` / `background`（转后台，只记发起，没有最终结果）/ `unknown`（拿不到结果：响应缺失，或命令没有任何输出，无法与转后台区分；静默成功的命令如远端 `rm -f` 也归此类）。旧记录没有该字段，且 `exit_code` 恒为 -1、失败的命令没有记录
+- `exit_code`：-1 = 未知，表格显示「—」
+- 成功率 = `success` ÷（`success` + `failed`）；其余状态与旧记录不计入，单独列数
+- **审计缺口**：命令运行中被用户取消时，Claude Code 不触发任何执行后 Hook，**没有记录**；查不到不等于没执行过。`interrupted` 只在 Claude Code 明确上报中断时出现
+- 失败记录的 `stdout_length` / 哈希按 stdout 与 stderr 合并后的输出计算
 
 `--temp-files` 时用 jq 过滤 `tmp_write != null`：
 

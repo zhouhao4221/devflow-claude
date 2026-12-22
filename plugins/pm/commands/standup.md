@@ -1,6 +1,6 @@
 ---
 description: 站会摘要 - 昨天完成、今天计划、阻塞项
-allowed-tools: Read, Glob, Grep, Bash(git log:*, git diff:*, git status:*)
+allowed-tools: Read, Glob, Grep
 ---
 
 # 站会摘要

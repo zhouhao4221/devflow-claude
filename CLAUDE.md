@@ -42,7 +42,7 @@ DevFlow 是一个 **Claude Code 插件市场（marketplace）**，对外发布 4
 - **命令同名 skill 镜像**：与 command 落在同一菜单、`description` 一模一样，每条命令重复两遍（`claude plugin details req` 里出现 `do, do`、`pr, pr`），多出的那份 description 还白占 always-on token。
 - **共享参考文档放 `commands/`**：`_storage.md` 之类会变出 `/rd:_storage` 这样的伪命令。统一放 `plugins/<p>/shared/`。
 
-`scripts/check-layout.py` 一次性守住六条：`skills/` 无命令镜像、`commands/` 无非命令文件、命令不写 `model`（`inherit` 除外；frontmatter 按 YAML 解析，与运行时一致，需 PyYAML）、派 agent / 调 Skill 的命令 `allowed-tools` 列了 `Agent` / `Skill`、所有相对链接可达、插件内无过时引用（`.claude/settings*` 读写 DevFlow 字段、`sync-cache` / 全局缓存、缓存同步类表述、未定义的 `<plugin-path>`；迁移说明与 Claude Code 自身配置项豁免，确需保留加 `stale-ok`）。`--check` 报错退 1（发布前置，`.github/workflows/check.yml` 在每个 PR 上连同 diag 冒烟测试自动跑），不带参数则自动清理可清理的部分。`scripts/check-requirements.py --check` 守需求目录：`completed/` 内状态为已完成、`active/` 内不为已完成、状态与生命周期已勾格一致、编号唯一；另守 `docs/impossible/` 条目（编号唯一、id 与文件名一致、status / base 合法、四节齐全），同样进 CI 与发布前置。
+`scripts/check-layout.py` 一次性守住七条：`skills/` 无命令镜像、`commands/` 无非命令文件、命令不写 `model`（`inherit` 除外；frontmatter 按 YAML 解析，与运行时一致，需 PyYAML）、派 agent / 调 Skill 的命令 `allowed-tools` 列了 `Agent` / `Skill`、Bash 预授权一条规则只写一个模式（合写成 `Bash(git:*, gh:*)` 不匹配任何命令）且只给只读命令（`gh` / `curl` / `ssh` 等写操作一律走用户确认，历史宽规则按文件冻结在 `FROZEN_BASH`）、所有相对链接可达、插件内无过时引用（`.claude/settings*` 读写 DevFlow 字段、`sync-cache` / 全局缓存、缓存同步类表述、未定义的 `<plugin-path>`；迁移说明与 Claude Code 自身配置项豁免，确需保留加 `stale-ok`）。`--check` 报错退 1（发布前置，`.github/workflows/check.yml` 在每个 PR 上连同守卫单测 `scripts/test_check_layout.py`、`plugins/rd/tests/test_auto_marker.sh`、diag 冒烟测试自动跑），不带参数则自动清理可清理的部分。`scripts/check-requirements.py --check` 守需求目录：`completed/` 内状态为已完成、`active/` 内不为已完成、状态与生命周期已勾格一致、编号唯一；另守 `docs/impossible/` 条目（编号唯一、id 与文件名一致、status / base 合法、四节齐全），同样进 CI 与发布前置。
 
 **模型策略：命令与执行型 agent 都跑会话模型，只有思考型 agent 换 Fable**（2026-09-23，README 三语版「模型策略」一节与本节保持一致）：
 
@@ -67,7 +67,7 @@ DevFlow 是一个 **Claude Code 插件市场（marketplace）**，对外发布 4
 
 **两条已知失败模式**（dogfooding 实测踩过）：① prompt 只给素材的磁盘路径而不内联正文 → subagent 把轮次耗在自己找文件上；② 一个 subagent 塞多个文件 → 撞 `maxTurns` 交出半成品。切分要细、素材要内联。
 
-**allowed-tools**：只读命令不声明 Write/Edit/Bash。不声明 ≠ 禁用——调用时弹确认（开了 `denyInsteadOfPrompting` 则被拒，所以写命令真用到的工具必须列全）；命令 frontmatter 没有禁用工具的字段（`disallowed-tools` 仅 skill 支持），硬约束只能靠 Hook。**Token 节约**：单文件 < 30 KB；> 50 KB 拆主文件 + rationale；详见 [`docs/design/token-optimization.md`](./docs/design/token-optimization.md)。
+**allowed-tools**：只读命令不声明 Write/Edit/Bash。不声明 ≠ 禁用——调用时弹确认（开了 `denyInsteadOfPrompting` 则被拒，所以真用到的工具要列全；**Bash 写操作除外**，宁可弹确认也不预授权）；命令 frontmatter 没有禁用工具的字段（`disallowed-tools` 仅 skill 支持），硬约束只能靠 Hook。**Token 节约**：单文件 < 30 KB；> 50 KB 拆主文件 + rationale；详见 [`docs/design/token-optimization.md`](./docs/design/token-optimization.md)。
 
 ## 自动触发技能（helper skill）
 
@@ -118,9 +118,10 @@ DevFlow 是一个 **Claude Code 插件市场（marketplace）**，对外发布 4
 2. 共享规则改 `_*.md`，勿在每个命令重复。**共享文件之间不要用 Markdown 链接互引**（命令会顺着链接把整组 ~33KB 全读进来），互相提及写纯文本文件名，仅真实依赖用链接。
 3. `requirementRole=readonly` 是贯穿多命令的分支点，新增写命令必须处理跳过。
 4. **`scripts/` 下的 hook 脚本同样受配置约定管辖**：读 `.devflow/settings.json(.local)`、按 `requirementsDir` 解析路径、readonly 走 `requirementSource.path`，不得写死 `docs/requirements` 或回退 `.claude/`。改配置约定时必须连带检查 `hooks.json` 注册的每个脚本——v2.39.1 修的就是它们漏跟 v3 迁移、静默失效整整四个版本。**命令正文、`shared/`、helper skill 同理**：v2.42 之后又查出 req 十余条命令仍读写 `.claude/settings*`、按 v2 缓存同步执行（`branch init` 把配置写到 `.claude/`，其它命令读不到）。这类残留现由 `check-layout.py` 的过时引用检查兜底；约定再变时先改守卫规则，再让它列出遗留。
-5. 两个 marker：`.req-confirm-commit`=开关常驻，`.req-auto`=临时豁免有 TTL。
+5. 两个标记：`.claude/.req-confirm-commit`=开关常驻；auto 标记=会话级临时豁免，在仓库外，由 Hook 清理（见 `plugins/rd/CLAUDE.md`）。
 6. Gitea 一律「tea 优先、curl 回退」，禁止自动 `tea login add`。
 7. 命令不写 `model`（auto 模式忽略 Haiku、换模型要重写缓存），一律跑会话模型；执行型 agent 同样 `model: inherit`、按特性钉 effort（下限 medium）；只有需要 Fable 的「想」派 `planner` / `root-cause`（失败降级当前模型）；helper skill 同样不写 `model`。委派规则集中在 `shared/_delegate.md`：切分要细（一个 subagent 一个源文件/一个单元）、素材正文内联进 prompt（给路径必超轮）、写操作满足准入四条才派、超轮用 SendMessage 续问而非重派。详见「命令与技能结构」。
 8. diag 的 6 个风控 Hook 是设计核心，改 hooks 必须同步注册。
 9. `/rd:release` 用 `version-bumper` 按 semver 推导各插件版本；发布事实源是 plugin.json + marketplace.json，README / tutorial 不写插件版本号，无需同步。
-10. **改 `agents/` 或任何插件文件后，本仓库工作区的改动对运行时无效**——Claude Code 运行时加载的是 `~/.claude/plugins/cache/devflow/<plugin>/<version>/`，`/plugin` 更新则从 `~/.claude/plugins/marketplaces/devflow`（GitHub 克隆）拉。cache 按版本号分目录，**不 bump 版本号 `/plugin` 会报「already at the latest version」而不更新**。要让改动生效并可实测，必须走完：提交 → push → `/plugin` 更新 → `/reload-plugins`。在此之前跑 subagent 测的都是旧定义。
+10. **改 `agents/` 或任何插件文件后，本仓库工作区的改动对运行时无效**——Claude Code 运行时加载的是 `~/.claude/plugins/cache/devflow/<plugin>/<version>/`，`/plugin` 更新则从 `~/.claude/plugins/marketplaces/devflow`（GitHub 克隆）拉。cache 按版本号分目录，**不 bump 版本号 `/plugin` 会报「already at the latest version」而不更新**。要让改动生效并可实测，必须走完：提交 → push → `/plugin` 更新 → `/reload-plugins`。在此之前跑 subagent 测的都是旧定义。**发版前验证**用 `claude -p --plugin-dir plugins/<p> --setting-sources project`：直接加载工作区，不动全局安装。
+11. **Claude Code 适配基线：2.1.355**（2026-12-23 核对 2.1.323–2.1.355 的 changelog 并真机验证）。最低要求：diag 风控 Hook 的 `onFailure: "block"` 需 2.1.295+，更低版本忽略该字段。下次适配从 2.1.356 看起，改完更新本条。

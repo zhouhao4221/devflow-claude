@@ -37,17 +37,10 @@ if [ ! -f "$CONFIRM_MARKER" ]; then
     exit 0
 fi
 
-# --auto 模式放行：仓库内存在 .claude/.req-auto 且 mtime 在 10 分钟内
-# 由 /rd:fix --auto（未来可能还有其他命令）在流程开始时创建、结束时清理
-# TTL 10 分钟用于防止异常退出后残留标记长期放行
-MARKER="$REPO_ROOT/.claude/.req-auto"
-if [ -f "$MARKER" ]; then
-    NOW=$(date +%s)
-    # macOS: stat -f %m; Linux: stat -c %Y
-    MTIME=$(stat -f %m "$MARKER" 2>/dev/null || stat -c %Y "$MARKER" 2>/dev/null)
-    if [ -n "$MTIME" ] && [ $((NOW - MTIME)) -lt 600 ]; then
-        exit 0
-    fi
+# --auto 模式放行：/rd:fix --auto 为「本会话 + 本工作树」建立的临时标记（10 分钟 TTL，见 auto-marker.sh）
+SESSION_ID=$(echo "$INPUT" | jq -r '.session_id // empty')
+if bash "$(dirname "${BASH_SOURCE[0]}")/auto-marker.sh" check "$SESSION_ID" "$REPO_ROOT"; then
+    exit 0
 fi
 
 REASON=""

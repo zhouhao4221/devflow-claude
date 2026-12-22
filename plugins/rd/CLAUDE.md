@@ -49,11 +49,12 @@
 |------|------|---------|------|
 | SessionStart | session-context.sh | 10s | 注入需求上下文；未初始化/未配分支策略时输出引导 |
 | PreToolUse(Bash) | confirm-before-commit.sh | 120s | 默认放行；仅当 `.claude/.req-confirm-commit` 存在时拦截 git commit / mv·rm 需求文件 |
+| Stop / UserPromptSubmit | auto-marker.sh clear | 5s | 删除本会话的 auto 标记 |
 | PostToolUse(Write/Edit) | validate-requirement.sh | 5s | 校验文档章节 |
 
-**两个 marker（勿混淆）**：
+**两个标记（勿混淆）**：
 - `.claude/.req-confirm-commit`：**确认开关**（常驻）。存在 = 启用提交拦截；默认不存在 = 全部直通。用户说「开启提交确认」→ Claude `touch`，「关闭」→ `rm`。
-- `.claude/.req-auto`：**自动化豁免**（临时，mtime 10 分钟 TTL）。`/rd:fix --auto` 流程开始 `touch`、结束 `rm`；存在且有效时让 Hook 放行 commit 弹框。`--auto` 还跳过命令层文本交互（方案确认、类型选择、issue 关闭询问）并自动串联 commit→push→PR。两者均在 `.gitignore`。
+- **auto 标记**（临时豁免，`scripts/auto-marker.sh`）：`~/.local/state/devflow/req-auto/<会话id>.<仓库根哈希>`，只对本会话、本工作树有效，10 分钟 TTL。`/rd:fix --auto` 仅在确认开关开启时执行 `start` 建立（不预授权，由用户确认），Stop / UserPromptSubmit Hook 执行 `clear` 清理。不放 `.claude/`：该目录受 Claude Code 保护，删除会被拒，预授权也放不开；旧的 `.claude/.req-auto` 不再识别。`--auto` 还跳过命令层文本交互（方案确认、类型选择、issue 关闭询问）并自动串联 commit→push→PR。确认开关在 `.gitignore`，auto 标记在仓库外。
 
 ### 分支与 issue
 

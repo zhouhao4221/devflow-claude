@@ -1,7 +1,7 @@
 ---
 description: 创建新需求 - 基于模板创建需求文档
 argument-hint: "[标题] [--type=后端|前端|全栈] [--module=模块名] [--from-issue=#编号]"
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash(git:*, gh:*, curl:*), Agent
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash(gh auth status), Bash(gh issue view:*), Agent
 ---
 
 # 创建新需求

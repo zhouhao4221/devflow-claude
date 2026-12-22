@@ -1,7 +1,7 @@
 ---
 description: 轻量修复 - 无文档的 bug 修复流程，AI 辅助定位问题
 argument-hint: "<问题描述> [--from-issue=#编号] [--auto]"
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash(git:*, gh:*, tea:*, curl:*, mkdir:*, touch:*, rm:*), Agent
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash(gh auth status), Bash(gh issue view:*), Agent
 ---
 
 # 轻量修复
@@ -20,7 +20,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash(git:*, gh:*, tea:*, curl:*, m
 ```
 
 **`--auto` 非交互模式**：跳过修复方案确认、issue 关闭询问，修复完成后自动串联 `/rd:commit` + `/rd:pr`。
-用于小 bug 一键走完，**代价是放弃方案/提交前的 review 机会**（git commit 的 hook 确认仍保留作为最后一道保险）。
+用于小 bug 一键走完，**代价是放弃方案/提交前的 review 机会**（用户开启过提交确认时，会先请求建立临时豁免标记，见 4.5.0）。
 
 示例：
 - `/rd:fix 登录超时后 token 未清除`
@@ -248,9 +248,13 @@ AI 按确认的方案修改代码。
 
 #### 4.5.0 建立 auto 标记（跳过 hook 确认）
 
-在 commit/push/PR 前，先创建 `.claude/.req-auto` 标记文件，让 PreToolUse hook（`confirm-before-commit.sh`）在检测到该文件且 mtime 在 10 分钟内时自动放行，不再弹出原生确认对话框。
+用 Glob 查 `.claude/.req-confirm-commit`：**不存在**（默认）→ hook 本来就不弹框，跳过本步。**存在** → 执行：
 
-> **标记生命周期**：步骤 4.5 开始时创建，步骤 4.5 结束（成功或失败）时在 4.5.4 清理。若命令异常终止残留，10 分钟后 hook 自动忽略该标记，不会造成长期"默认放行"。
+```bash
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/auto-marker.sh" start
+```
+
+标记只对本会话、本工作树有效，让 `confirm-before-commit.sh` 放行后面的 `git commit`。它会关掉用户自己开启的提交确认，所以**不做预授权**，按用户的权限模式确认。被拒绝或执行失败 → 不要换别的写法，照常继续 4.5.1，由 hook 弹框确认。
 
 #### 4.5.1 调用 `/rd:commit` 流程
 
@@ -261,7 +265,7 @@ AI 按确认的方案修改代码。
 - 若有 `--from-issue=#N`，在 commit message 末尾自动追加 `closes #N`
 - 使用 `修复:` 前缀（fix 命令语义固定为修复）
 - 示例：`修复: 登录超时后 token 未清除 closes #42`
-- 执行 `git commit`（hook 检测到 `.claude/.req-auto` 自动放行，无需用户确认）
+- 执行 `git commit`（4.5.0 建立了标记时 hook 自动放行；Claude Code 自身的权限确认不受影响）
 
 #### 4.5.2 调用 `/rd:pr` 流程
 
@@ -277,11 +281,11 @@ AI 按确认的方案修改代码。
 
 #### 4.5.3 失败处理
 
-任何一步失败（commit/push/PR 创建）→ **立即停止**，先执行 4.5.4 清理 marker，然后展示错误和手动恢复命令，不跳过到下一步。
+任何一步失败（commit/push/PR 创建）→ **立即停止**，展示错误和手动恢复命令，不跳过到下一步。
 
-#### 4.5.4 清理 auto 标记
+#### 4.5.4 结束
 
-无论成功或失败，都必须在命令结束前删除 `.claude/.req-auto`。
+标记由 Stop Hook 在回合结束时自动删除，成功或失败都一样，**不要手动 `rm`**；中断没触发 Stop 时，下一次用户输入会清理，最迟 10 分钟过期。
 
 **成功输出**：
 ```
