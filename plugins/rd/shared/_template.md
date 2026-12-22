@@ -38,7 +38,7 @@
 | 移动需求文件 | confirm-before-commit.sh | Bash 命令包含 mv ... REQ-/QUICK- |
 | 删除需求文件 | confirm-before-commit.sh | Bash 命令包含 rm ... REQ-/QUICK- |
 
-> `--auto` 模式标记（`.claude/.req-auto`）仍由 `/rd:fix --auto` 等流程负责建立/清理；在 marker 启用拦截时它负责让 Hook 放行自动化流水线。
+> `--auto` 模式另有一个会话级临时标记（`scripts/auto-marker.sh`），由 `/rd:fix --auto` 建立、Hook 自动清理，与本开关互不影响。
 
 ### 执行规则
 

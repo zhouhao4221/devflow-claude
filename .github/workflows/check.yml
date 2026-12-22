@@ -25,6 +25,9 @@ jobs:
       - name: 布局守卫单测
         run: python3 scripts/test_check_layout.py
 
+      - name: auto 标记回归测试
+        run: bash plugins/rd/tests/test_auto_marker.sh
+
       - name: 需求目录与 IMPOSSIBLE 清单一致性
         run: python3 scripts/check-requirements.py --check
 

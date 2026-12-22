@@ -167,7 +167,7 @@ allowed-tools: Read, Glob, Grep, Bash(git:*), Agent
 
 #### 6.1 选择提交类型
 
-**auto 模式**：若项目内存在 `.claude/.req-auto` 且 mtime 在 10 分钟内（由上游 `/rd:fix --auto` 等命令创建），**跳过交互式选择**，AI 根据 `git diff --cached` 的变更内容自动推断类型（如上游是 `/rd:fix` 则固定为"修复"）。
+**auto 模式**：由 `/rd:fix --auto` 在同一流程中串联调用时，**跳过交互式选择**，AI 根据 `git diff --cached` 的变更内容自动推断类型（如上游是 `/rd:fix` 则固定为"修复"）。
 
 非 auto 模式下，如果用户未提供消息，交互式选择：
 

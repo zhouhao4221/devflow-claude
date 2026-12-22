@@ -734,7 +734,7 @@ owner/repo/pulls/158 리뷰                     → /rd:review (PR 브랜치로 
 
 `/rd:fix --auto` 는 모든 확인 인터랙션을 건너뛰고 commit → push → PR 까지 자동 연결합니다.
 
-> **전제**: rd 플러그인의 확인은 **기본적으로 모두 꺼져 있습니다** — Write/Edit/Bash 호출은 프롬프트 없이 바로 실행됩니다. 자연어로 Claude 에게 "커밋 확인 켜줘"라고 부탁해서 Claude 가 `.claude/.req-confirm-commit` 마커를 만들고 feedback memory 를 저장한 사용자만, `git commit` / `mv` / `rm` REQ 파일 직전에 네이티브 다이얼로그를 보게 됩니다. 이런 사용자에게 `--auto` 는 `.claude/.req-auto` 마커를 생성해 Hook 을 통과시킵니다. **기본 설정에서도 `--auto` 는 여전히 유용**합니다 — 커맨드 레벨의 텍스트 확인(수정 플랜 확인, 타입 선택, issue 종료 확인 등)도 함께 건너뛰고 후속 단계를 자동으로 연결해 줍니다.
+> **전제**: rd 플러그인의 확인은 **기본적으로 모두 꺼져 있습니다** — Write/Edit/Bash 호출은 프롬프트 없이 바로 실행됩니다. 자연어로 Claude 에게 "커밋 확인 켜줘"라고 부탁해서 Claude 가 `.claude/.req-confirm-commit` 마커를 만들고 feedback memory 를 저장한 사용자만, `git commit` / `mv` / `rm` REQ 파일 직전에 네이티브 다이얼로그를 보게 됩니다. 이런 사용자에게 `--auto` 는 먼저 이 세션에만 유효한 임시 마커 생성을 요청해 Hook 을 통과시킵니다. **기본 설정에서도 `--auto` 는 여전히 유용**합니다 — 커맨드 레벨의 텍스트 확인(수정 플랜 확인, 타입 선택, issue 종료 확인 등)도 함께 건너뛰고 후속 단계를 자동으로 연결해 줍니다.
 
 **트리거 방식**
 
@@ -753,7 +753,7 @@ Excel 내보내기 인코딩 수정, 확인 불필요        # 자연어
 | 확인 포인트 | 건너뛰는 방식 |
 |-------------|---------------|
 | 수정 플랜 확인 | 커맨드에 내장 |
-| `git commit` 직전 네이티브 확인 다이얼로그 | 기본적으로 존재하지 않음. 자연어로 확인을 켜놓은 경우(`.claude/.req-confirm-commit` 마커 있음) `.claude/.req-auto` 마커가 Hook 을 통과시킴 |
+| `git commit` 직전 네이티브 확인 다이얼로그 | 기본적으로 존재하지 않음. 자연어로 확인을 켜놓은 경우(`.claude/.req-confirm-commit` 마커 있음) 세션 전용 임시 마커가 Hook 을 통과시킴 (마커 생성 시 한 번 승인 필요) |
 | `/rd:commit` 인터랙티브 타입 선택 | AI 가 "수정" 으로 자동 추론 |
 | `--from-issue` 의 issue 종료 확인 | 기본적으로 종료 |
 | `/rd:pr` 생성 후 브랜치 정리 확인 | 기본적으로 유지 |
@@ -771,9 +771,9 @@ Excel 내보내기 인코딩 수정, 확인 불필요        # 자연어
 
 **내부 메커니즘**
 
-`--auto` 시작 시 `.claude/.req-auto` 마커 파일을 생성합니다 (mtime 10 분 TTL). 기본 설정(`.claude/.req-confirm-commit` 마커 없음)에서는 네이티브 확인 다이얼로그 자체가 없어 `.req-auto` 는 무의미합니다. 자연어로 커밋 확인을 켜놓아 `.req-confirm-commit` 이 존재할 때에만, `confirm-before-commit.sh` 가 유효한 `.req-auto` 마커를 감지하고 `git commit` 다이얼로그를 자동 통과시킵니다. 플로우 종료 시 마커 삭제; 비정상 종료 시 TTL 이 자동으로 만료되어 마커가 통과를 허용하지 않게 됩니다.
+기본 설정(`.claude/.req-confirm-commit` 마커 없음)에서는 네이티브 확인 다이얼로그 자체가 없으므로 `--auto` 는 마커를 만들지 않습니다. 커밋 확인을 켜놓은 경우, `--auto` 는 커밋 전에 임시 마커 생성을 요청하고(권한 모드에 따라 승인), `confirm-before-commit.sh` 가 이를 확인해 `git commit` 다이얼로그를 통과시킵니다. 마커는 현재 세션과 현재 작업 트리에서만 유효하며 턴이 끝나면 Hook 이 자동으로 삭제합니다. 중단된 경우 다음 입력 때 정리되고, 늦어도 10 분 후 만료됩니다.
 
-`.claude/.req-auto` 는 `.gitignore` 에 포함되어 있어 커밋되지 않습니다.
+마커는 저장소 밖 `~/.local/state/devflow/` 에 저장되므로 커밋되지 않습니다.
 
 **대표 워크플로우**
 
