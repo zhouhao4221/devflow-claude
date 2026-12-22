@@ -57,6 +57,13 @@ for h in "${REQUIRED_HOOKS[@]}"; do
     fi
 done
 
+# 失败的命令只触发 PostToolUseFailure，漏注册会让失败的 ssh 没有审计
+for ev in PostToolUse PostToolUseFailure; do
+    if ! jq -e --arg ev "$ev" 'any(.hooks[$ev][]?.hooks[]?; (.command // "") | contains("audit-log.sh"))' "$HOOKS_JSON" >/dev/null 2>&1; then
+        diag_deny "审计 Hook audit-log.sh 未在 hooks.json 的 $ev 事件注册，ssh 执行记录会缺失。"
+    fi
+done
+
 if [ -n "$MARKER" ]; then
     mkdir -p "$RUNTIME_DIR" 2>/dev/null || true
     # 顺手清理一天前的旧会话 marker（每个会话只走到这里一次，开销可忽略）

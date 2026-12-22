@@ -48,7 +48,7 @@
 | `host-whitelist` | PreToolUse Bash | SSH 目标主机白名单 |
 | `command-whitelist` | PreToolUse Bash | SSH 远程命令白名单 |
 | `write-guard` | PreToolUse Bash | 阻断写类命令与重定向 |
-| `audit-log` | PostToolUse Bash | JSONL 审计 |
+| `audit-log` | PostToolUse / PostToolUseFailure Bash | JSONL 审计（含失败的 ssh） |
 
 ---
 
