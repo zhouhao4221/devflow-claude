@@ -11,7 +11,7 @@
 #                  mysql INSERT / sudo / find -delete / apt install
 #   T4 敏感输入拦截：password / bearer / AWS / sk-key / 普通消息
 #   T5 Hook 完整性：全部存在放行 / 缺失时拒绝 / 审计漏注册失败事件时拒绝 / 会话 marker 落盘 / 非 ssh 跳过 / 缺 jq 或 python3 时拦 ssh
-#   T9 审计完整性：JSONL 字段齐全 / 成功、失败、转后台、中断的状态与退出码（真实 payload 形状）
+#   T9 审计完整性：JSONL 字段齐全 / 成功、失败、转后台、中断、未知的状态与退出码
 #   T11 ssh 识别绕过：换行 / 路径 / bash -c / eval / 多个 ssh / 命令替换 / xargs / sudo 一律拒绝，常规写法放行
 #   T12 cwd 模块遮蔽：无 yq 走 python 分支时，cwd 下伪造的 yaml.py / json.py 不得改写主机白名单、不得被执行
 #       （直接遮蔽 / cwd 有名为 - 的文件 / PYTHONPATH 含空项）
@@ -337,9 +337,16 @@ t9_case() {  # t9_case <名称> <payload 片段 JSON> <期望 [status,exit_code,
 }
 t9_case success '{"hook_event_name":"PostToolUse","tool_response":{"stdout":"abc","stderr":"","interrupted":false}}' '"success",0,3'
 t9_case background '{"hook_event_name":"PostToolUse","tool_response":{"stdout":"","stderr":"","interrupted":false,"backgroundTaskId":"b1"}}' '"background",-1,0'
+t9_case timeout-background '{"hook_event_name":"PostToolUse","tool_response":{"stdout":"early","stderr":"","interrupted":false,"backgroundTaskId":"b1","timedOutAfterMs":4000}}' '"background",-1,5'
+t9_case response-missing '{"hook_event_name":"PostToolUse"}' '"unknown",-1,0'
+t9_case response-null '{"hook_event_name":"PostToolUse","tool_response":null}' '"unknown",-1,0'
+t9_case response-string '{"hook_event_name":"PostToolUse","tool_response":"moved"}' '"unknown",-1,0'
+t9_case empty-success '{"hook_event_name":"PostToolUse","tool_response":{"stdout":"","stderr":"","interrupted":false}}' '"unknown",-1,0'
+t9_case stderr-only '{"hook_event_name":"PostToolUse","tool_response":{"stdout":"","stderr":"warn","interrupted":false}}' '"success",0,0'
 t9_case nonzero-ok '{"hook_event_name":"PostToolUse","tool_response":{"stdout":"","interrupted":false,"returnCodeInterpretation":"No matches found"}}' '"success",-1,0'
 t9_case failed '{"hook_event_name":"PostToolUseFailure","error":"Exit code 255\nboom","is_interrupt":false}' '"failed",255,4'
 t9_case failed-silent '{"hook_event_name":"PostToolUseFailure","error":"Exit code 1","is_interrupt":false}' '"failed",1,0'
+# 构造的 payload，只测解析：真实取消不触发任何 PostToolUse* 事件（见 audit-log.sh）
 t9_case interrupted '{"hook_event_name":"PostToolUseFailure","error":"stopped","is_interrupt":true}' '"interrupted",-1,7'
 
 # ===== T12: cwd 模块遮蔽（issue #115）=====
